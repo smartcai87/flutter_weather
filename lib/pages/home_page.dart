@@ -1,244 +1,184 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_weather/database/database.dart';
-import 'package:flutter_weather/models/forecast_data.dart';
-import 'package:flutter_weather/models/weather_data.dart';
-import 'package:flutter_weather/pages/locations_page.dart';
-import 'package:flutter_weather/services/weather_service.dart';
-import 'package:flutter_weather/utils/secrets.dart';
-import 'package:flutter_weather/widgets/weather_chart.dart';
-import 'package:flutter_weather/widgets/weather_content.dart';
-import 'package:flutter_weather/widgets/weather_item.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/services.dart';
 
+import '../state/app_model.dart';
+import '../widgets/backdrop.dart';
+import '../widgets/glass_bar.dart';
+import '../widgets/look.dart';
+import '../widgets/sky_state.dart';
+import 'cities_page.dart';
+import 'city_view.dart';
+import 'settings_page.dart';
+import 'welcome_view.dart';
+
+/// One room, with a page per place in front of it.
 class HomePage extends StatefulWidget {
+  const HomePage({super.key, required this.model});
+
+  final AppModel model;
+
   @override
-  _HomePageState createState() => _HomePageState();
+  State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
-  final GlobalKey<RefreshIndicatorState> _refreshIndicatorKey =
-      GlobalKey<RefreshIndicatorState>();
+class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
+  late final PageController _pages = PageController(
+    initialPage: widget.model.index,
+  );
 
-  bool _isLoading = false;
-  WeatherData _weatherData;
-  ForecastData _forecastData;
-  ForecastData _forecastDailyData;
-  int _timeType = 0;
-  int _temperatureType = 0;
-  int _themeType = 0;
+  /// The hour being looked at while the strip is held, otherwise null.
+  final _peek = ValueNotifier<DateTime?>(null);
 
-  WeatherService service = WeatherService();
+  /// Days from today being read out.
+  final _day = ValueNotifier<int>(0);
+
+  /// Whether the dark desk has scrolled up behind the status bar.
+  final _desk = ValueNotifier<bool>(false);
+
+  AppModel get _model => widget.model;
+
+  void _setPeek(DateTime? time) {
+    if (mounted) _peek.value = time;
+  }
 
   @override
   void initState() {
     super.initState();
-
-    WidgetsBinding.instance
-        .addPostFrameCallback((_) => _refreshIndicatorKey.currentState.show());
-
-    loadWeather();
+    WidgetsBinding.instance.addObserver(this);
+    _model.addListener(_followSelection);
+    // Not before the frame: it tells the whole app, which is still building.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _model.resume();
+    });
   }
 
-  // This widget is the root of your application.
   @override
-  Widget build(BuildContext context) {
-    final bgImage = AssetImage('assets/images/theme_$_themeType.jpg');
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _model.removeListener(_followSelection);
+    _pages.dispose();
+    _peek.dispose();
+    _day.dispose();
+    _desk.dispose();
+    super.dispose();
+  }
 
-    final weatherContent = ListView(
-      children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.fromLTRB(8, 24, 8, 8),
-          child: _weatherData != null
-              ? WeatherContent(
-                  timeType: _timeType,
-                  temperatureType: _temperatureType,
-                  themeType: _themeType,
-                  weather: _weatherData,
-                )
-              : Container(),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(8, 28, 8, 8),
-          child: _forecastData != null
-              ? Container(
-                  height: 200,
-                  decoration: BoxDecoration(
-                    color: Colors.white70,
-                    borderRadius: BorderRadius.all(Radius.circular(4)),
-                  ),
-                  child: Container(
-                    margin: const EdgeInsets.all(8),
-                    child: WeatherChart.withForecastData(
-                        _forecastData, _temperatureType),
-                  ),
-                )
-              : Container(),
-        )
-      ],
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _model.resume();
+  }
+
+  /// Turns the page when a city was picked somewhere else.
+  void _followSelection() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_pages.hasClients) return;
+      if (_pages.page?.round() != _model.index &&
+          !_pages.position.isScrollingNotifier.value) {
+        _pages.jumpToPage(_model.index);
+      }
+    });
+  }
+
+  SkyState _sky(DateTime? peek) {
+    final place = _model.selected;
+    final forecast = place == null ? null : _model.forecastOf(place);
+    if (forecast == null) return const SkyState();
+    return SkyState.of(
+      forecast,
+      forecast.shown(_model.now(), day: _day.value, peek: peek),
     );
+  }
 
-    var forecastList = Padding(
-      padding: const EdgeInsets.all(8.0),
-      child: Container(
-        height: 200.0,
-        child: _forecastData != null
-            ? ListView.builder(
-                itemCount: _forecastDailyData != null
-                    ? _forecastDailyData.list.length
-                    : 10,
-                scrollDirection: Axis.horizontal,
-                itemBuilder: (context, index) => WeatherItem(
-                      timeType: _timeType,
-                      temperatureType: _temperatureType,
-                      weather: _forecastDailyData.list.elementAt(index),
-                    ),
-              )
-            : Container(),
-      ),
-    );
+  void _showCities({bool search = false}) => showCupertinoSheet<void>(
+    context: context,
+    scrollableBuilder: (_, controller) => CitiesPage(
+      model: _model,
+      controller: controller,
+      startSearching: search,
+    ),
+  );
 
-    var actions = <Widget>[];
-    if (_isLoading) {
-      actions = <Widget>[
-        IconButton(
-          icon: Icon(Icons.settings),
-          iconSize: 28,
-          tooltip: 'settings',
-          onPressed: showSettings,
-        )
-      ];
-    } else {
-      actions = <Widget>[
-        IconButton(
-          icon: const Icon(Icons.refresh),
-          tooltip: 'Refresh',
-          onPressed: () {
-            _refreshIndicatorKey.currentState.show();
-          },
-        ),
-        IconButton(
-          icon: Icon(Icons.settings),
-          iconSize: 28,
-          tooltip: 'settings',
-          onPressed: showSettings,
-        ),
-      ];
-    }
+  void _showSettings() => showCupertinoSheet<void>(
+    context: context,
+    scrollableBuilder: (_, controller) =>
+        SettingsPage(model: _model, controller: controller),
+  );
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: Text('Flutter Weather'),
-        leading: IconButton(
-          icon: Icon(Icons.add_circle_outline),
-          iconSize: 28,
-          tooltip: 'add',
-          onPressed: showAdd,
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([_model, _peek, _day]),
+    builder: (context, _) {
+      final sky = _sky(_peek.value);
+      return TweenAnimationBuilder<Look>(
+        tween: LookTween(
+          end: Look.of(_model.settings.presenter, night: sky.sunHeight < 0),
         ),
-        actions: actions,
-      ),
-      body: RefreshIndicator(
-        key: _refreshIndicatorKey,
-        onRefresh: loadWeather,
-        child: Container(
-          decoration: BoxDecoration(
-            image: DecorationImage(
-              image: bgImage,
-              fit: BoxFit.cover,
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 350),
+        builder: (context, look, _) => ValueListenableBuilder(
+          valueListenable: _desk,
+          builder: (context, desk, _) =>
+              _scene(look, sky, dark: desk || look.night > 0.5),
+        ),
+      );
+    },
+  );
+
+  /// [dark] is about the top edge: what the status bar and buttons sit on.
+  Widget _scene(Look look, SkyState sky, {required bool dark}) {
+    final places = _model.places;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        AnnotatedRegion<SystemUiOverlayStyle>(
+          value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+          child: Backdrop(look: look, sky: sky),
+        ),
+        if (places.isEmpty)
+          WelcomeView(
+            model: _model,
+            look: look,
+            onSearch: () => _showCities(search: true),
+          )
+        else ...[
+          PageView.builder(
+            controller: _pages,
+            itemCount: places.length,
+            onPageChanged: (i) {
+              _peek.value = null;
+              _day.value = 0;
+              _desk.value = false;
+              _model.select(i);
+            },
+            itemBuilder: (_, i) => CityView(
+              key: ValueKey(places[i].id),
+              model: _model,
+              place: places[i],
+              look: look,
+              pages: _pages,
+              page: i,
+              day: i == _model.index ? _day.value : 0,
+              onDay: (day) => _day.value = day,
+              peek: _peek,
+              onPeek: _setPeek,
+              onCities: _showCities,
+              onDesk: (behind) => _desk.value = behind,
             ),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Expanded(
-                child: weatherContent,
+          Align(
+            alignment: Alignment.topRight,
+            child: SafeArea(
+              minimum: const EdgeInsets.only(top: 14, right: 16),
+              child: GlassBar(
+                dark: dark,
+                onCities: _showCities,
+                onSettings: _showSettings,
               ),
-              SafeArea(
-                child: forecastList,
-              ),
-            ],
+            ),
           ),
-        ),
-      ),
+        ],
+      ],
     );
-  }
-
-  Future<void> showAdd() async {
-    // goto add page
-    final result = await Navigator.push(
-      context,
-      MaterialPageRoute(
-          builder: (context) => LocationsPage(myLocation: {
-                'loc_desc': service.desc,
-                'lat': service.lat,
-                'lon': service.lon,
-              })),
-    );
-    service.selectedLocation = result;
-    if (result != null) {
-      _refreshIndicatorKey.currentState.show();
-      loadWeather();
-    }
-  }
-
-  Future<void> showSettings() async {
-    // goto settings page
-    final result = await Navigator.pushNamed(context, '/settings');
-    if (result == null || result == 0) {
-      return;
-    }
-    if (result == 1) {
-      DatabaseManager manager = DatabaseManager();
-      int timeType = await manager.query("time_type");
-      int themeType = await manager.query("theme_type");
-      setState(() {
-        _timeType = timeType;
-        _themeType = themeType;
-      });
-    } else if (result == 2) {
-      _refreshIndicatorKey.currentState.show();
-      loadWeather();
-    }
-  }
-
-  Future<void> loadWeather() async {
-    setState(() {
-      _isLoading = true;
-    });
-
-    DatabaseManager manager = DatabaseManager();
-    await manager.init();
-    await SecretLoader().load();
-
-    int timeType = await manager.query("time_type");
-    int temperatureType = await manager.query("temperature_type");
-    int themeType = await manager.query("theme_type");
-
-    service.temperatureType = temperatureType;
-    await service.getLocation();
-
-    final weatherData = await service.queryWeatherData();
-    final forecastData = await service.queryForecastData();
-    final forecastDailyData = await service.queryForecastDailyData();
-
-    if (weatherData == null ||
-        forecastData == null ||
-        forecastDailyData == null) {
-      return setState(() {
-        _isLoading = false;
-      });
-    }
-
-    service.desc = weatherData.name;
-
-    setState(() {
-      _isLoading = false;
-      _timeType = timeType;
-      _temperatureType = temperatureType;
-      _themeType = themeType;
-      _weatherData = weatherData;
-      _forecastData = forecastData;
-      _forecastDailyData = forecastDailyData;
-    });
   }
 }

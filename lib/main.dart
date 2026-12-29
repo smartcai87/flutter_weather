@@ -1,26 +1,49 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_weather/pages/home_page.dart';
-import 'package:flutter_weather/pages/locations_page.dart';
-import 'package:flutter_weather/pages/settings_page.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-void main() => runApp(MyApp());
+import 'l10n/app_localizations.dart';
+import 'pages/home_page.dart';
+import 'services/open_meteo.dart';
+import 'state/app_model.dart';
+import 'widgets/look.dart';
 
-class MyApp extends StatelessWidget {
-  // This widget is the root of your application.
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final locale = WidgetsBinding.instance.platformDispatcher.locale;
+  final model = AppModel(
+    prefs: await SharedPreferences.getInstance(),
+    api: OpenMeteo(),
+    language: locale.languageCode,
+    simplifiedChinese:
+        locale.languageCode == 'zh' &&
+        locale.scriptCode != 'Hant' &&
+        !const {'TW', 'HK', 'MO'}.contains(locale.countryCode),
+    countryCode: locale.countryCode,
+  );
+  runApp(WeatherApp(model: model));
+}
+
+class WeatherApp extends StatelessWidget {
+  const WeatherApp({super.key, required this.model, this.locale});
+
+  final AppModel model;
+  final Locale? locale;
+
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: model,
+    builder: (context, home) => CupertinoApp(
       title: 'Flutter Weather',
-      theme: ThemeData(
-        primarySwatch: Colors.blue,
-      ),
       debugShowCheckedModeBanner: false,
-      initialRoute: '/',
-      routes: {
-        '/': (context) => HomePage(),
-        '/locations': (context) => LocationsPage(),
-        '/settings': (context) => SettingsPage(),
-      },
-    );
-  }
+      locale: locale,
+      theme: CupertinoThemeData(
+        brightness: Brightness.dark,
+        primaryColor: Look.of(model.settings.presenter).tint,
+      ),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: home,
+    ),
+    child: HomePage(model: model),
+  );
 }
