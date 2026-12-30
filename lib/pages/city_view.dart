@@ -431,7 +431,7 @@ class _CityViewState extends State<CityView> {
     );
   }
 
-  /// The credit is Open-Meteo's licence condition, so it stays on this page.
+  /// Keep the attribution attached to the displayed forecast, even offline.
   Widget _footer(AppLocalizations l, Fmt fmt, Forecast forecast) {
     final at = fmt.clock(forecast.fetchedAt.toLocal());
     final stale = _model.hasFailed(widget.place);
@@ -440,18 +440,33 @@ class _CityViewState extends State<CityView> {
       child: Column(
         children: [
           Text(stale ? l.offlineSince(at) : l.updatedAt(at), style: Ink.label),
-          CupertinoButton(
-            minimumSize: const Size(44, 44),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            onPressed: () => _model.native.openUrl('https://open-meteo.com/'),
-            child: Text(
-              l.weatherData,
-              style: Ink.label.copyWith(
-                decoration: TextDecoration.underline,
-                decorationColor: Ink.soft,
+          if (forecast.appleLegal case final url?)
+            CupertinoButton(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              onPressed: () => _model.native.openUrl(url),
+              child: Image.network(
+                forecast.appleMark!,
+                height: 18,
+                semanticLabel: 'Apple Weather',
+                errorBuilder: (_, _, _) =>
+                    const Text(' Weather', style: Ink.label),
               ),
             ),
-          ),
+          if (forecast.appleLegal == null || forecast.aqi != null)
+            CupertinoButton(
+              minimumSize: const Size(44, 44),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              onPressed: () => _model.native.openUrl('https://open-meteo.com/'),
+              child: Text(
+                forecast.appleLegal == null
+                    ? l.weatherData
+                    : 'AQI · Open-Meteo.com',
+                style: Ink.label.copyWith(
+                  decoration: TextDecoration.underline,
+                  decorationColor: Ink.soft,
+                ),
+              ),
+            ),
         ],
       ),
     );

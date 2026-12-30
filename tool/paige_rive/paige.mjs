@@ -36,7 +36,8 @@ function rosette(q,x,y,r,col){
 const stage=node(art,'Framing',52,-31,{sx:1.08,sy:1.08});
 const root=group(stage,'Bounce');
 const body=group(root,'Breath',202,349);
-const head=group(body,'Head',200,281);
+const nod=group(body,'Nod');
+const head=group(group(nod,'Lift'),'Head',200,281);
 
 // The fine outer loops are separate from the weight of the long hair.
 const back=group(head,'Hair',193,185);
@@ -244,7 +245,7 @@ const exclaim=group(head,'Oh',0,0,{a:0});
 P(exclaim,'M190 265 Q196 267 203 263 Q202 274 197 274 Q193 274 190 265Z',
   V(264,274,'6c2730','ec765b'),'a94a38',1.1);
 const calm=group(head,'Calm');
-const awake=group(calm,'Awake');
+const awake=group(group(calm,'Startle',196,242),'Awake',196,242);
 const blink=group(awake,'Lids',196,242);
 const eyes=group(awake,'Eyes');
 const shut=group(awake,'Shut',0,0,{a:0});

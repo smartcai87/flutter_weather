@@ -75,36 +75,69 @@ final class PresenterController extends rive.RiveWidgetController {
   late final _talk = stateMachine.trigger('Talk')!;
   // ignore: deprecated_member_use
   late final _poke = stateMachine.trigger('Poke')!;
+  // ignore: deprecated_member_use
+  late final _wake = stateMachine.trigger('Wake')!;
   late final _weather = {
     for (final name in [
       'Rain',
-      if (rig != PresenterRig.nori) ...[
-        'Snow',
-        'Hot',
-        'Clear',
-        'Storm',
-        'Sleepy',
-      ],
+      'Sleepy',
+      if (rig != PresenterRig.nori) ...['Snow', 'Hot', 'Clear', 'Storm'],
     ])
       // ignore: deprecated_member_use
       name: stateMachine.boolean(name)!,
   };
 
-  void talk() => _talk.fire();
-  void poke() => _poke.fire();
+  // Count active animation time so a paused ticker cannot cut off speech.
+  static const _awakeSeconds = 7.0;
+  bool _night = false;
+  double _remaining = 0;
+
+  void talk() {
+    if (_night) {
+      _weather['Sleepy']!.value = false;
+      _remaining = _awakeSeconds;
+    }
+    _talk.fire();
+  }
+
+  void poke() {
+    if (!_night) {
+      _poke.fire();
+      return;
+    }
+    // The daytime reaction smiles with eyes shut. At night, open them wide.
+    _wake.fire();
+    talk();
+  }
+
+  @override
+  bool advance(double elapsedSeconds) {
+    if (_remaining > 0) {
+      _remaining -= elapsedSeconds;
+      if (_remaining <= 0) _weather['Sleepy']!.value = true;
+    }
+    return super.advance(elapsedSeconds);
+  }
+
   void setWeather(Mood mood) {
     _weather['Rain']!.value = mood == Mood.rain || mood == Mood.alarmed;
     _weather['Storm']?.value = mood == Mood.alarmed;
     _weather['Snow']?.value = mood == Mood.snow;
     _weather['Hot']?.value = mood == Mood.hot;
     _weather['Clear']?.value = mood == Mood.happy;
-    _weather['Sleepy']?.value = mood == Mood.sleepy;
+    final night = mood == Mood.sleepy;
+    if (_night != night) {
+      _night = night;
+      _remaining = 0;
+      _weather['Sleepy']!.value = night;
+    }
   }
 
   @override
   void dispose() {
     _talk.dispose();
     _poke.dispose();
+    _wake.dispose();
     for (final input in _weather.values) {
       input.dispose();
     }
@@ -171,7 +204,7 @@ class _RivePresenterState extends State<RivePresenter> {
         ..setWeather(widget.mood);
       if (widget.poke != null) {
         controller.poke();
-      } else if (widget.line.isNotEmpty) {
+      } else if (widget.line.isNotEmpty && widget.mood != Mood.sleepy) {
         controller.talk();
       }
       setState(() => _controller = controller);
@@ -186,7 +219,9 @@ class _RivePresenterState extends State<RivePresenter> {
     if (oldWidget.mood != widget.mood) _controller?.setWeather(widget.mood);
     if (widget.poke != null && oldWidget.poke != widget.poke) {
       _controller?.poke();
-    } else if (widget.line != oldWidget.line) {
+    } else if (widget.line != oldWidget.line &&
+        widget.line.isNotEmpty &&
+        !(oldWidget.poke != null && widget.mood == Mood.sleepy)) {
       _controller?.talk();
     }
   }

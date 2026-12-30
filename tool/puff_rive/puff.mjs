@@ -46,7 +46,8 @@ function snowJewel(q,x,y,r) {
 }
 const root=group(stage,'Bounce');
 const torso=group(root,'Breath',216,366);
-const head=group(torso,'Head',215,297);
+const nod=group(torso,'Nod');
+const head=group(group(nod,'Lift'),'Head',215,297);
 
 // The tapering tail moves at its root. All scales are clipped to the same
 // contour, including where the curled tip sweeps behind the train.
@@ -283,7 +284,7 @@ P(happy,'M207 280 Q210 281 212 281 L210 284Z','fffff5');
 // Eyelids and lashes close together. The iris is clipped, so its vertical
 // highlights do not squash while the lid passes over them.
 const calm=group(head,'Calm');
-const awake=group(calm,'Awake');
+const awake=group(group(calm,'Startle',215,256),'Awake',215,256);
 const blink=group(awake,'Lids',214,258);
 const eyes=group(awake,'Eyes');
 const shut=group(awake,'Shut',0,0,{a:0});

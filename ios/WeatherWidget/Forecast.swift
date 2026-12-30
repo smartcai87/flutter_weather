@@ -106,12 +106,34 @@ struct Reply: Codable {
     let sunset: [Double?]
   }
 
+  let source: String?
+  let latitude: Double?
+  let longitude: Double?
+  let issued: Double?
+  let legal: URL?
   let utc_offset_seconds: Int
   let current: Current?
   let hourly: Hourly
   let daily: Daily
 
   static func fetch(_ config: WidgetConfig) async throws -> Reply {
+    let decoder = JSONDecoder()
+    let now = Date()
+    if let data = UserDefaults(suiteName: SharedStore.group)?.data(forKey: SharedStore.appForecastKey),
+      let shared = try? decoder.decode(Reply.self, from: data),
+      shared.latitude == config.lat, shared.longitude == config.lon,
+      let issued = shared.issued, (0..<900).contains(now.timeIntervalSince1970 - issued),
+      shared.snapshot(at: now) != nil
+    {
+      return shared
+    }
+    do {
+      let data = try await AppleForecast.fetch(lat: config.lat, lon: config.lon)
+      let reply = try decoder.decode(Reply.self, from: data)
+      if reply.snapshot(at: now) != nil { return reply }
+    } catch {
+      // An offline or unauthorized WeatherKit request can still use Open-Meteo.
+    }
     var url = URLComponents(string: "https://api.open-meteo.com/v1/forecast")!
     url.queryItems = [
       .init(name: "latitude", value: String(format: "%.2f", config.lat)),
@@ -163,11 +185,11 @@ struct Reply: Codable {
       let d = daily.time.lastIndex(where: { $0 <= now }),
       let high = daily.temperature_2m_max[d], let low = daily.temperature_2m_min[d]
     else { return nil }
-    // Rain is stamped with the end of its hour, so an hour's weather is one row
-    // further down than its temperature.
+    // Only Open-Meteo stamps rain at the end of its hour.
+    let shift = source == "weatherkit" ? 0 : 1
     let last = hourly.time.count - 1
-    func code(_ n: Int) -> Int { hourly.weather_code[min(n + 1, last)] ?? 0 }
-    func chance(_ n: Int) -> Double { hourly.precipitation_probability[min(n + 1, last)] ?? 0 }
+    func code(_ n: Int) -> Int { hourly.weather_code[min(n + shift, last)] ?? 0 }
+    func chance(_ n: Int) -> Double { hourly.precipitation_probability[min(n + shift, last)] ?? 0 }
     let next = (i + 1..<min(i + 7, hourly.time.count)).compactMap { n -> Snapshot.Hour? in
       guard let temp = hourly.temperature_2m[n] else { return nil }
       let time = hourly.time[n]
@@ -180,7 +202,7 @@ struct Reply: Codable {
     return Snapshot(
       temp: live?.temperature_2m ?? temp, code: live?.weather_code ?? code(i),
       high: high, low: low,
-      sun: sunHeight(at: now), hours: next)
+      sun: sunHeight(at: now), hours: next, legal: legal)
   }
 
   /// 1 at noon, 0 at the horizon, -1 in the middle of the night.
@@ -212,6 +234,7 @@ struct Snapshot {
   let low: Double
   let sun: Double
   let hours: [Hour]
+  var legal: URL? = nil
 
   static let sample = Snapshot(
     temp: 18, code: 2, high: 21, low: 12, sun: 0.8,

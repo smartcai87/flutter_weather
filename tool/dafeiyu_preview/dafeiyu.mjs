@@ -4,6 +4,7 @@ import {
   board, node, clip, path as P, ellipse as E, dot as D, line as L,
   grad as G, radial as R, timeline, machine, save,
 } from '../nori_rive/vector.mjs';
+import { nightLayers } from '../nori_rive/weather.mjs';
 import { dress, headdress } from './dress.mjs';
 
 const art = board('Dafeiyu', 540, 540);
@@ -45,7 +46,8 @@ fin('M933 393 Q937 387 942 387 Q940 392 933 393Z M904 396 Q906 391 909 391 Q908 
 // Back hair, arranged as overlapping locks. The head and the roots share a collar pivot.
 const lift=joint(body,'Breath',695,345);
 const tilt=joint(lift,'Lean',701,245);
-const head=joint(tilt,'Head',701,245);
+const nod=joint(tilt,'Nod');
+const head=joint(joint(nod,'Lift'),'Head',701,245);
 const back=joint(head,'Long hair',742,140);
 const hairDark=V(196,404,'13255d','12225c','1c368e','2953b8','4a96ed');
 P(back,'M629 180 C647 106 705 44 764 57 C839 51 861 130 859 169 C857 228 916 228 900 278 C929 317 903 333 894 349 Q899 360 910 355 Q905 382 870 368 C878 392 850 396 835 416 Q811 437 794 399 Q760 418 726 407 C697 411 615 405 614 353 Q591 306 623 252 Q645 225 629 180Z',hairDark,ink,1.7);
@@ -147,9 +149,11 @@ glow(head,712,217,19,'ff956476');
 glow(head,701,220,17,'ffad7c2b');
 
 const regular=joint(head,'Gaze');
-const open=joint(regular,'Open');
+const awake=joint(joint(regular,'Startle',680,205),'Awake',680,205);
+const open=joint(awake,'Open');
 const eyes=joint(open,'Blink',680,205);
-const shut=joint(regular,'Closed',0,0,{a:0});
+const drowsy=joint(regular,'Drowsy',0,0,{a:0});
+const shut=joint(awake,'Closed',0,0,{a:0});
 const happy=joint(head,'Delight',0,0,{a:0});
 const sclera=V(182,212,'988593',[.38,'faf7fa'],'fffdfb');
 const irisFill=V(181,212,'091139',[.30,'132966'],[.44,'102060'],[.73,'2776ca'],'72c9ff');
@@ -198,7 +202,7 @@ P(eyes,'M685.9 183.7 Q693 174.6 705.4 176 Q714 177.7 720.8 173.6 L716.7 177 Q726
   H(685,737,'813428','1b0919','060921','100716','421016'));
 P(eyes,'M709.6 177.4 Q718.8 176 722.6 170.6 Q720.2 175.8 715.7 178.5Z M715.1 177 Q723.1 181 729 182.3 Q733.1 186.5 737 189 L730 189Z','220b14');
 P(eyes,'M687.5 178 Q693 169.5 705.5 173 C697 173 691.7 176.5 687.5 178Z','e18467');
-P(shut,'M635 199 Q648 210 659 201 C654 208 643 210 635 199Z M687 201 Q706 211 727 198 C718 209 701 211 687 201Z','391628');
+for(const lid of [shut,drowsy]) P(lid,'M635 199 Q648 210 659 201 C654 208 643 210 635 199Z M687 201 Q706 211 727 198 C718 209 701 211 687 201Z','391628');
 P(happy,'M636 201 Q646 182 659 200 Q646 190 636 201Z M687 200 Q702 178 723 194 L727 191 Q726 197 722 198 Q700 190 687 200Z','301126');
 glow(happy,650,215,11,'ff646058');
 glow(happy,710,216,15,'ff75674a');
@@ -482,12 +486,13 @@ drops.forEach(([x,y],i)=>{
     a:sample(120,f=>Math.max(0,Math.min(.94,fall(f)*4,(.93-fall(f))*4)),2)
   });
 });
-machine('Weather',{Talk:'trigger',Poke:'trigger',Rain:'bool'},[
+machine('Weather',{Talk:'trigger',Poke:'trigger',Rain:'bool',Sleepy:'bool',Wake:'trigger'},[
   ['Idle',idle],
   ['Tail',swim],
   ['Mouth',quiet,talk,'Talk'],
   ['Reaction',calm,poke,'Poke'],
-  ['Weather',dry,shower,'Rain',200]
+  ['Weather',dry,shower,'Rain',200],
+  ...nightLayers(j)
 ]);
 save(new URL('./dafeiyu.riv',import.meta.url));
 

@@ -17,6 +17,9 @@ class Native {
 
   static const _channel = MethodChannel('flutter_weather/native');
 
+  Future<String?> weatherKit(double lat, double lon) =>
+      _channel.invokeMethod<String>('weatherKit', {'lat': lat, 'lon': lon});
+
   /// Asks for permission if needed, then finds the device's town.
   Future<Place> locate(String language) async {
     try {

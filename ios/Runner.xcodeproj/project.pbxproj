@@ -13,6 +13,7 @@
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
 		58222C56271B6C601F36BACE /* SharedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE8636C24734C93219025E36 /* SharedStore.swift */; };
+		58222C56271B6C601F36BAAD /* AppleForecast.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE8636C24734C93219025EAD /* AppleForecast.swift */; };
 		58F3261C8F627F907843492A /* Forecast.swift in Sources */ = {isa = PBXBuildFile; fileRef = C47B2A6A05CEFE71D8D396B3 /* Forecast.swift */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
@@ -28,6 +29,7 @@
 		BE422F42545F551B0F40AE57 /* NativeBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31D5A6E7C63EAE695854C174 /* NativeBridge.swift */; };
 		BFBC68AF1088223D2C9946C2 /* WeatherWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = E535C11A78D4479C0616F13E /* WeatherWidget.swift */; };
 		C0A962B829959A26B7099DF0 /* SharedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE8636C24734C93219025E36 /* SharedStore.swift */; };
+		C0A962B829959A26B7099DAD /* AppleForecast.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE8636C24734C93219025EAD /* AppleForecast.swift */; };
 		D663E2D9015E1BBE7810020A /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 780D9B1C9E1CE863A8F18A63 /* Localizable.xcstrings */; };
 /* End PBXBuildFile section */
 
@@ -104,6 +106,7 @@
 		CA9A7A4E34C2D074205D9E60 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		E535C11A78D4479C0616F13E /* WeatherWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WeatherWidget.swift; sourceTree = "<group>"; };
 		FE8636C24734C93219025E36 /* SharedStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharedStore.swift; sourceTree = "<group>"; };
+		FE8636C24734C93219025EAD /* AppleForecast.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppleForecast.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -223,6 +226,7 @@
 			isa = PBXGroup;
 			children = (
 				FE8636C24734C93219025E36 /* SharedStore.swift */,
+				FE8636C24734C93219025EAD /* AppleForecast.swift */,
 				C1CB559EEFF254AF528F7DD1 /* PrivacyInfo.xcprivacy */,
 			);
 			name = Shared;
@@ -421,6 +425,7 @@
 				BE422F42545F551B0F40AE57 /* NativeBridge.swift in Sources */,
 				82FF8516E20181791F5FCC7F /* GlassBar.swift in Sources */,
 				C0A962B829959A26B7099DF0 /* SharedStore.swift in Sources */,
+				C0A962B829959A26B7099DAD /* AppleForecast.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -431,6 +436,7 @@
 				BFBC68AF1088223D2C9946C2 /* WeatherWidget.swift in Sources */,
 				58F3261C8F627F907843492A /* Forecast.swift in Sources */,
 				58222C56271B6C601F36BACE /* SharedStore.swift in Sources */,
+				58222C56271B6C601F36BAAD /* AppleForecast.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

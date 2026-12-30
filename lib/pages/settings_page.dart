@@ -1,4 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/services.dart';
 
 import '../l10n/app_localizations.dart';
@@ -116,6 +118,11 @@ class SettingsPage extends StatelessWidget {
                   onPressed: () => _showCredits(context, desk, who),
                   child: Text(_creditsTitle(l, who)),
                 ),
+              ),
+            if (defaultTargetPlatform == TargetPlatform.iOS)
+              _link(
+                ' Weather',
+                'https://weatherkit.apple.com/legal-attribution.html',
               ),
             _link(l.weatherData, 'https://open-meteo.com/'),
             _link(l.placeData, 'https://www.geonames.org/'),

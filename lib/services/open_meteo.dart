@@ -1,9 +1,13 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/forecast.dart';
 import '../models/place.dart';
+import 'native.dart';
 
 class WeatherException implements Exception {
   const WeatherException(this.message);
@@ -41,10 +45,12 @@ class ForecastReply {
   );
 }
 
-/// https://open-meteo.com: worldwide, no API key, free for apps without ads
-/// or subscriptions.
+/// Open-Meteo supplies search, air quality and the fallback forecast.
 class OpenMeteo {
-  OpenMeteo({http.Client? client}) : _client = client ?? http.Client();
+  OpenMeteo({http.Client? client, this.weatherKit})
+    : _client = client ?? http.Client();
+
+  final Native? weatherKit;
 
   static const _timeout = Duration(seconds: 15);
 
@@ -52,6 +58,37 @@ class OpenMeteo {
 
   Future<ForecastReply> forecast(Place place) async {
     final spot = _spot(place);
+    final air = _aqi(spot);
+    if (weatherKit case final native?) {
+      try {
+        final raw = await native
+            .weatherKit(
+              double.parse(spot['latitude']!),
+              double.parse(spot['longitude']!),
+            )
+            .timeout(_timeout);
+        if (raw != null) {
+          final body = jsonDecode(raw) as Map<String, dynamic>;
+          final reply = ForecastReply(
+            body: body,
+            fetchedAt: DateTime.now(),
+            aqi: await air,
+          );
+          reply.forecast;
+          return reply;
+        }
+      } on PlatformException catch (e) {
+        debugPrint('WeatherKit unavailable: ${e.code}');
+      } on MissingPluginException {
+        // The native bridge is optional.
+      } on TimeoutException {
+        debugPrint('WeatherKit timed out');
+      } on FormatException {
+        debugPrint('Invalid WeatherKit forecast');
+      } on TypeError {
+        debugPrint('Unexpected WeatherKit response');
+      }
+    }
     final weather = _get(
       Uri.https('api.open-meteo.com', '/v1/forecast', {
         ...spot,
@@ -75,7 +112,6 @@ class OpenMeteo {
         'minutely_15': 'precipitation',
       }),
     );
-    final air = _aqi(spot);
     final reply = ForecastReply(
       body: await weather,
       fetchedAt: DateTime.now(),

@@ -30,6 +30,8 @@ Later revisions redrew the fringe, facial features, hands and round-toed shoes, 
 
 Further work refined the left thumb, fingertips and cuff shading, the right index finger and overlapping fingers. The fingers extend as the hands rise and relax on landing. Black leather shoes with highlights and detailed soles replaced the white shoes. The white socks and foot movement remain.
 
+The night animation adds a sleepy nod and a wide-eyed head lift on tap.
+
 Flutter Weather uses this adaptation for Nori on the welcome and forecast screens. The picker portrait, still pose and iOS widget images come from the same artboard.
 
 This is an unofficial fan work. Credits imply no endorsement or sponsorship by the artists or DeepSeek. The respective owners retain their rights. No additional rights to trademarks or other third-party materials are granted.

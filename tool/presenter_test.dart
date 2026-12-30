@@ -7,7 +7,7 @@ import 'package:rive/rive.dart' as rive;
 
 void main() {
   for (final rig in PresenterRig.values) {
-    testWidgets('${rig.artboard} speaks, reacts, settles and shows rain', (
+    testWidgets('${rig.artboard} speaks, wakes, dozes off and shows rain', (
       tester,
     ) async {
       await tester.runAsync(() async {
@@ -70,6 +70,45 @@ void main() {
           expect(wing.rotation, closeTo(0, .01));
           expect(tail.rotation, closeTo(0, .01));
         }
+
+        final eyes = actor.artboard.component('Awake')!;
+        final surprise = actor.artboard.component('Startle')!;
+        final nod = actor.artboard.component('Nod')!;
+        addTearDown(eyes.dispose);
+        addTearDown(surprise.dispose);
+        addTearDown(nod.dispose);
+        void tick(int count) {
+          for (var i = 0; i < count; i++) {
+            actor.advance(1 / 60);
+          }
+        }
+
+        actor.setWeather(Mood.sleepy);
+        tick(90);
+        expect(eyes.scaleY, lessThan(.1));
+        expect(nod.y, greaterThan(4));
+        actor.poke();
+        tick(12);
+        expect(eyes.scaleY, closeTo(1, .01));
+        expect(surprise.scaleY, greaterThan(1.1));
+        expect(lips.scaleY, greaterThan(.1));
+        tick(360);
+        expect(eyes.scaleY, closeTo(1, .01));
+        actor.talk();
+        tick(410);
+        expect(eyes.scaleY, closeTo(1, .01));
+        tick(28);
+        expect(eyes.scaleY, inExclusiveRange(.1, .95));
+        actor.poke();
+        tick(16);
+        expect(eyes.scaleY, closeTo(1, .01));
+        tick(480);
+        expect(eyes.scaleY, lessThan(.1));
+        actor.talk();
+        tick(20);
+        actor.setWeather(Mood.calm);
+        tick(450);
+        expect(eyes.scaleY, closeTo(1, .01));
 
         actor.setWeather(Mood.rain);
         step(20);

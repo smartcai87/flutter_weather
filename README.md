@@ -33,7 +33,8 @@ flutter test
 
 To run on a device, open `ios/Runner.xcworkspace` once and let Xcode register
 the App Group `group.com.cxjwin.FlutterWeather` for both the Runner and
-WeatherWidget targets.
+WeatherWidget targets. Enable WeatherKit under both Capabilities and App
+Services for each App ID, then renew the development profiles.
 
 ## Where things are
 
@@ -87,7 +88,11 @@ Widget lines live in `ios/WeatherWidget/Localizable.xcstrings`.
 
 ## Data
 
-Weather data by [Open-Meteo.com](https://open-meteo.com/), under
+On iOS, the app and widget use [Apple Weather](https://weatherkit.apple.com/legal-attribution.html)
+via native WeatherKit. The widget reuses a matching app forecast for 15 minutes,
+then fetches its own. Minute forecasts depend on regional availability.
+
+Fallback weather and air quality data by [Open-Meteo.com](https://open-meteo.com/), under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Its free service is
 for non-commercial use: adding ads or subscriptions needs a paid plan. City
 names come from GeoNames, air quality from Copernicus. Icons are

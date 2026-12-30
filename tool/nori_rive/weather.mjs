@@ -94,23 +94,40 @@ export function reaction(j,name,frames) {
   return {rest,poke,move};
 }
 
+// Eyelids settle on the lash line. Idle breathing and natural blinks keep
+// running beneath this layer. A tap can reverse even a half-finished nod.
+export function nightLayers(j) {
+  const awake=timeline('Alert',60);
+  awake.add(j.Awake,{sy:K(1),a:K(1)})(j.Drowsy,{a:K(0)})(j.Nod,{y:K(0)});
+  const sleep=timeline('Drift off',48,false);
+  sleep.add(j.Awake,{
+    sy:ease([0,1],[15,.72],[22,.83],[41,.05]),
+    a:ease([0,1],[35,1],[41,0]),
+  })(j.Drowsy,{a:ease([0,0],[35,0],[41,1])})
+    (j.Nod,{y:ease([0,0],[16,2],[22,1],[44,5],[48,4.6])});
+  const rest=timeline('At ease',60);
+  rest.add(j.Startle,{sy:K(1),sx:K(1)})(j.Lift,{y:K(0)});
+  const wake=timeline('Wake up',45,false);
+  wake.add(j.Startle,{
+    sy:ease([0,1],[10,1.2],[23,1.1],[36,.98],[45,1]),
+    sx:ease([0,1],[11,1.045],[34,1]),
+  })(j.Lift,{y:ease([0,0],[4,1],[13,-7],[25,1],[33,-1],[45,0])});
+  return [['Rest',awake,sleep,'Sleepy',0,130],['Surprise',rest,wake,'Wake']];
+}
+
 export function weatherMachine({j,idle,hold,speech,rest,poke,weather,places}) {
-  const inputs={Talk:'trigger',Poke:'trigger'};
+  const inputs={Talk:'trigger',Poke:'trigger',Sleepy:'bool',Wake:'trigger'};
   const layers=[['Idle',idle],['Speech',hold,speech,'Talk'],['Reaction',rest,poke,'Poke']];
-  for(const name of [...Object.keys(weather),'Sleepy']){
+  for(const name of Object.keys(weather)){
     const off=timeline('No '+name,60);
     const on=timeline(name,120);
     if(name==='Hot') for(const s of [-1,1]){
       off.add(j['Blush'+s],{a:K(0)});
       on.add(j['Blush'+s],{a:K(1)});
     }
-    const target=name==='Sleepy' ? j.Drowsy : j[name];
+    const target=j[name];
     off.add(target,{a:K(0)});
     on.add(target,{a:K(1)});
-    if(name==='Sleepy'){
-      off.add(j.Awake,{a:K(1)});
-      on.add(j.Awake,{a:K(0)});
-    }
     if(name==='Hot'||name==='Clear'||name==='Storm'){
       on.add(target,{y:ease([0,0],[60,-8],[120,0])});
     }
@@ -132,5 +149,5 @@ export function weatherMachine({j,idle,hold,speech,rest,poke,weather,places}) {
     inputs[name]='bool';
     layers.push([name,off,on,name,150]);
   }
-  machine('Weather',inputs,layers);
+  machine('Weather',inputs,[...layers,...nightLayers(j)]);
 }

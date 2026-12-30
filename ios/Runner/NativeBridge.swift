@@ -25,6 +25,26 @@ final class NativeBridge: NSObject, CLLocationManagerDelegate {
   private func handle(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
     let args = call.arguments as? [String: Any] ?? [:]
     switch call.method {
+    case "weatherKit":
+      guard let lat = args["lat"] as? Double, let lon = args["lon"] as? Double else {
+        result(FlutterError(code: "coordinates", message: nil, details: nil))
+        return
+      }
+      Task { @MainActor in
+        do {
+          let data = try await AppleForecast.fetch(lat: lat, lon: lon)
+          if let shared = UserDefaults(suiteName: SharedStore.group),
+            let config = shared.dictionary(forKey: SharedStore.configKey),
+            config["lat"] as? Double == lat, config["lon"] as? Double == lon
+          {
+            shared.set(data, forKey: SharedStore.appForecastKey)
+            WidgetCenter.shared.reloadTimelines(ofKind: "WeatherWidget")
+          }
+          result(String(decoding: data, as: UTF8.self))
+        } catch {
+          result(FlutterError(code: "weatherKit", message: error.localizedDescription, details: nil))
+        }
+      }
     case "locate":
       locate(language: args["language"] as? String ?? "en", result)
     case "convertHan":
@@ -113,6 +133,10 @@ final class NativeBridge: NSObject, CLLocationManagerDelegate {
     guard let shared = UserDefaults(suiteName: SharedStore.group) else { return }
     let old = shared.dictionary(forKey: SharedStore.configKey)
     if let old, NSDictionary(dictionary: old).isEqual(to: args) { return }
+    if old?["lat"] as? Double != args["lat"] as? Double ||
+      old?["lon"] as? Double != args["lon"] as? Double {
+      shared.removeObject(forKey: SharedStore.appForecastKey)
+    }
     shared.set(args, forKey: SharedStore.configKey)
     WidgetCenter.shared.reloadAllTimelines()
   }

@@ -111,9 +111,9 @@ struct WeatherWidgetView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
       case .systemMedium:
-        medium(config, now)
+        medium(config, now).overlay(alignment: .topTrailing) { credit(now) }
       default:
-        small(config, now)
+        small(config, now).overlay(alignment: .topTrailing) { credit(now) }
       }
     } else if family == .accessoryInline || family == .accessoryCircular {
       Image(systemName: "cloud.sun.fill")
@@ -125,6 +125,18 @@ struct WeatherWidgetView: View {
         .foregroundStyle(family == .accessoryRectangular ? .white : ink)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         .padding(family == .accessoryRectangular ? 0 : 16)
+    }
+  }
+
+  @ViewBuilder private func credit(_ now: Snapshot) -> some View {
+    if let url = now.legal {
+      Link(destination: url) {
+        Text(verbatim: " Weather")
+          .font(.system(size: 10, weight: .medium))
+          .foregroundStyle(ink)
+      }
+      .padding(.trailing, 10)
+      .padding(.top, 8)
     }
   }
 
@@ -147,7 +159,7 @@ struct WeatherWidgetView: View {
         .minimumScaleFactor(0.7)
         .padding(.top, 14)
         .padding(.leading, 16)
-        .padding(.trailing, config.presenter == "none" ? 16 : 74)
+        .padding(.trailing, config.presenter == "none" && now.legal == nil ? 16 : 74)
       }
       Text(config.line(for: now, in: entry.zone))
         .font(.footnote.weight(.medium))

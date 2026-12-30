@@ -97,6 +97,8 @@ class Forecast {
   Forecast({
     required this.utcOffset,
     required this.fetchedAt,
+    this.appleLegal,
+    this.appleMark,
     required this.current,
     required this.hours,
     required this.days,
@@ -106,6 +108,8 @@ class Forecast {
 
   final Duration utcOffset;
   final DateTime fetchedAt;
+  final String? appleLegal;
+  final String? appleMark;
   final Current current;
 
   /// Starts at yesterday's midnight, so today can be compared with it.
@@ -215,7 +219,7 @@ class Forecast {
     return rest.take(count).toList();
   }
 
-  /// Parses Open-Meteo's `/v1/forecast` reply (`timeformat=unixtime`).
+  /// Metric forecast columns, with timestamps in Unix seconds.
   factory Forecast.fromJson(
     Map<String, dynamic> json, {
     required DateTime fetchedAt,
@@ -229,9 +233,11 @@ class Forecast {
 
     // Open-Meteo stamps rain with the end of the hour it fell in. Here an hour
     // is what happens from its time on, so these columns are read one row down.
-    double? ahead(String key, int i) =>
-        (i + 1 < hourly.length ? hourly.get(key, i + 1) : null) ??
-        hourly.get(key, i);
+    final apple = json['source'] == 'weatherkit';
+    double? ahead(String key, int i) => apple
+        ? hourly.get(key, i)
+        : (i + 1 < hourly.length ? hourly.get(key, i + 1) : null) ??
+              hourly.get(key, i);
 
     final hours = [
       for (var i = 0; i < hourly.length; i++)
@@ -275,6 +281,8 @@ class Forecast {
     return Forecast(
       utcOffset: Duration(seconds: (json['utc_offset_seconds'] as num).toInt()),
       fetchedAt: fetchedAt,
+      appleLegal: apple ? json['legal'] as String : null,
+      appleMark: apple ? json['mark'] as String : null,
       current: Current(
         moment: Moment(
           time: _instant(current['time'] as num),

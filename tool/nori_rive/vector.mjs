@@ -165,7 +165,7 @@ export function machine(name,inputs,layers) {
   object(53,{55:name});
   const keys=Object.keys(inputs);
   for(const k of keys) object(inputs[k]==='trigger'?58:59,{138:k});
-  for(const [label,from,to,key,blend=0] of layers) {
+  for(const [label,from,to,key,blend=0,reverseBlend=blend] of layers) {
     object(57,{138:label});
     object(62); object(63); object(65,{151:3}); object(64);
     object(61,{149:from.index});
@@ -176,7 +176,7 @@ export function machine(name,inputs,layers) {
     object(trigger?68:71,{155:input});
     object(61,{149:to.index});
     if(trigger) object(65,{151:3,152:12,160:100});
-    else {object(65,{151:3,158:blend});object(71,{155:input,156:1});}
+    else {object(65,{151:3,158:reverseBlend});object(71,{155:input,156:1});}
   }
 }
 export function save(file){writeFileSync(file,Buffer.from(bytes));}
