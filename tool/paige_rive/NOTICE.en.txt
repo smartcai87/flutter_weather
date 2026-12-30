@@ -1,0 +1,16 @@
+Claude · Paige
+
+Character design
+ZipZipPipe designed the orange-haired Claude character with a flower ornament and book motif. The character archive lists the variants and their sources.
+https://github.com/HABAI182/ai-girls-atlas/blob/main/characters/claude/README.md
+
+Chibi reference
+The supplied screenshot shows the front, side and back of the character. The archive credits 不愧是刘秀敏 (@BKSLXM) and notes that the original post welcomes fan adaptations.
+https://aigengtu.com/zh/meme/4027
+https://x.com/BKSLXM/status/2128125327897759786
+
+Adaptation
+Flutter Weather redrew the orange curls, flower and ribbons, amber eyes, layered dress, book pouch and light shoes from the front view. The animation adds blinking, breathing, speech, raised arms, moving hair and fabric, and weather effects. The animation contains no original screenshot or brand marks. The app portrait, still pose and iOS widget images were exported from the animation.
+
+Permissions
+This unofficial fan adaptation is unaffiliated with Anthropic and has no endorsement from Anthropic. The respective owners retain their rights to the designs, illustrations and trademarks. The archive does not specify the terms for app distribution or commercial use of this illustration. Verify these permissions before release. The Dafeiyu licence does not cover this character.

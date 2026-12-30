@@ -12,7 +12,10 @@ tracking.
 - **Answers, not only numbers.** Rain in the next three hours, today compared
   with yesterday, what to wear, and the best two hours to be outside.
 - **Made for elsewhere.** Every city is shown on its own clock, with how far
-  that is from yours. Units start from your region. English and Chinese.
+  that is from yours. Units start from your region. Settings → Language
+  lets you follow the system or choose English or Simplified Chinese.
+  The choice also applies to the iOS widget. Saved cities keep their last
+  name until a translation is available, and cache both names for offline use.
 - **Widgets.** Home Screen (small, medium) and Lock Screen. They refresh by
   themselves and show the first city in your list.
 
@@ -48,13 +51,35 @@ WeatherWidget targets.
 
 ## The presenters
 
-All three are original and drawn in code: `presenter_art.dart` has the moods and
-what they share (face, eyes, scarf, umbrella), and each has a file of their own.
-Their lines are written in advance:
-the facts come from the same rules whoever is speaking, and nothing is sent to
-an AI service. After changing a drawing, export the widget's pictures again:
+Nori, Paige and Puff use Rive on the welcome and forecast screens.
+Enabling Reduce Motion shows a still pose. All three have
+scripted lines based on the same forecast rules. Nothing goes to an AI service.
+
+- Nori uses the [Dafeiyu adaptation](tool/dafeiyu_preview/README.md).
+  Credits go to 上善无形, ZipZipPipe, YunYueSama and xiaoweigen. Keep the
+  [notice and licences](tool/dafeiyu_preview/NOTICE.txt) with the artwork and
+  exports, including the CC BY-NC-SA 4.0 terms.
+- Paige uses a vector adaptation of the supplied Claude character sheet.
+  The [separate artwork notice](tool/paige_rive/NOTICE.txt) lists the character
+  and Q-version references. Confirm app redistribution rights before release.
+- Puff uses a vector adaptation of the supplied GPT white dragon character
+  sheet, with snowflake ornaments. The [artwork notice](tool/puff_rive/NOTICE.txt)
+  distinguishes ZipZipPipe's concept from the chibi illustration. The illustrator
+  and app redistribution rights still need confirmation before release.
+
+All three notices are available offline in English and Chinese under
+Settings → About. The original licence documents are included unchanged.
+
+After editing a drawing, regenerate its artboard with Node.js. The
+native checks and image exporter use the host Rive library. On macOS run
+the setup command once if needed.
 
 ```
+node tool/dafeiyu_preview/dafeiyu.mjs
+node tool/paige_rive/paige.mjs
+node tool/puff_rive/puff.mjs
+dart run rive_native:setup --platform macos
+flutter test tool/presenter_test.dart
 flutter test tool/export_presenters.dart
 ```
 

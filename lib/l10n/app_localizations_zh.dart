@@ -10,6 +10,9 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get appTitle => 'Flutter 天气';
+
+  @override
   String get clear => '晴';
 
   @override
@@ -304,7 +307,7 @@ class AppLocalizationsZh extends AppLocalizations {
     });
     String _temp1 = intl.Intl.selectLogic(n, {
       '0': '请不要戳观测员。',
-      '1': '眼镜歪了……请稍等。',
+      '1': '发带歪了……请稍等。',
       'other': '已记录：又被戳了一次。',
     });
     String _temp2 = intl.Intl.selectLogic(n, {
@@ -576,6 +579,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings => '设置';
 
   @override
+  String get language => '语言';
+
+  @override
+  String get languageSystem => '跟随系统';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get languageChinese => '中文';
+
+  @override
+  String get originalLicences => '许可文件原文';
+
+  @override
   String get temperature => '温度';
 
   @override
@@ -592,6 +610,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get about => '关于';
+
+  @override
+  String get artworkCredits => '大肥鱼 · 署名与许可';
+
+  @override
+  String get paigeCredits => 'Claude 娘 · 署名与说明';
+
+  @override
+  String get puffCredits => 'GPT 娘 · 署名与说明';
 
   @override
   String get weatherData => '天气数据来自 Open-Meteo.com';

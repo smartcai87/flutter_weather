@@ -15,6 +15,7 @@ dependencies:
     sdk: flutter
   http: ^1.7.0
   intl: ^0.20.3
+  rive: ^0.15.0
   shared_preferences: ^2.5.6
 
 dev_dependencies:
@@ -24,6 +25,25 @@ dev_dependencies:
 
 flutter:
   generate: true
+  assets:
+    - assets/dafeiyu.png
+    - assets/dafeiyu_face.png
+    - assets/paige.png
+    - assets/paige_face.png
+    - assets/puff.png
+    - assets/puff_face.png
+    - tool/puff_rive/puff.riv
+    - tool/puff_rive/NOTICE.txt
+    - tool/puff_rive/NOTICE.en.txt
+    - tool/paige_rive/paige.riv
+    - tool/paige_rive/NOTICE.txt
+    - tool/paige_rive/NOTICE.en.txt
+    - tool/dafeiyu_preview/dafeiyu.riv
+    - tool/dafeiyu_preview/NOTICE.txt
+    - tool/dafeiyu_preview/NOTICE.en.txt
+    - tool/dafeiyu_preview/licenses/CC-BY-NC-SA-4.0.txt
+    - tool/dafeiyu_preview/licenses/YunYueSama/LICENSE
+    - tool/dafeiyu_preview/licenses/YunYueSama/ASSET_LICENSE.md
   fonts:
     - family: WeatherIcons
       fonts:

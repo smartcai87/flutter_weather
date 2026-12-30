@@ -96,6 +96,12 @@ abstract class AppLocalizations {
     Locale('zh'),
   ];
 
+  /// No description provided for @appTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Flutter Weather'**
+  String get appTitle;
+
   /// No description provided for @clear.
   ///
   /// In en, this message translates to:
@@ -303,7 +309,7 @@ abstract class AppLocalizations {
   /// No description provided for @sayPoked.
   ///
   /// In en, this message translates to:
-  /// **'{who, select, nori{{n, select, 0{Ow… I nearly dropped my snack.} 1{Poking me won’t change the weather…} other{Mm… once more and you owe me lunch.}}} paige{{n, select, 0{Please don’t poke the observer.} 1{My glasses… one moment, please.} other{Noted: poked again.}}} puff{{n, select, 0{Whoa! You made me jump!} 1{Hee hee, that tickles!} other{Do that again and I’ll fly away!}}} other{}}'**
+  /// **'{who, select, nori{{n, select, 0{Ow… I nearly dropped my snack.} 1{Poking me won’t change the weather…} other{Mm… once more and you owe me lunch.}}} paige{{n, select, 0{Please don’t poke the observer.} 1{My ribbon… one moment, please.} other{Noted: poked again.}}} puff{{n, select, 0{Whoa! You made me jump!} 1{Hee hee, that tickles!} other{Do that again and I’ll fly away!}}} other{}}'**
   String sayPoked(String who, String n);
 
   /// No description provided for @warmerThanYesterday.
@@ -750,6 +756,36 @@ abstract class AppLocalizations {
   /// **'Settings'**
   String get settings;
 
+  /// No description provided for @language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get language;
+
+  /// No description provided for @languageSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Use system'**
+  String get languageSystem;
+
+  /// No description provided for @languageEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get languageEnglish;
+
+  /// No description provided for @languageChinese.
+  ///
+  /// In en, this message translates to:
+  /// **'中文'**
+  String get languageChinese;
+
+  /// No description provided for @originalLicences.
+  ///
+  /// In en, this message translates to:
+  /// **'Original licence documents'**
+  String get originalLicences;
+
   /// No description provided for @temperature.
   ///
   /// In en, this message translates to:
@@ -785,6 +821,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'About'**
   String get about;
+
+  /// No description provided for @artworkCredits.
+  ///
+  /// In en, this message translates to:
+  /// **'Dafeiyu artwork and licences'**
+  String get artworkCredits;
+
+  /// No description provided for @paigeCredits.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude artwork and credits'**
+  String get paigeCredits;
+
+  /// No description provided for @puffCredits.
+  ///
+  /// In en, this message translates to:
+  /// **'GPT artwork and credits'**
+  String get puffCredits;
 
   /// No description provided for @weatherData.
   ///

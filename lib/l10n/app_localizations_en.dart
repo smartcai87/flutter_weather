@@ -10,6 +10,9 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get appTitle => 'Flutter Weather';
+
+  @override
   String get clear => 'Clear';
 
   @override
@@ -304,7 +307,7 @@ class AppLocalizationsEn extends AppLocalizations {
     });
     String _temp1 = intl.Intl.selectLogic(n, {
       '0': 'Please don’t poke the observer.',
-      '1': 'My glasses… one moment, please.',
+      '1': 'My ribbon… one moment, please.',
       'other': 'Noted: poked again.',
     });
     String _temp2 = intl.Intl.selectLogic(n, {
@@ -580,6 +583,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings => 'Settings';
 
   @override
+  String get language => 'Language';
+
+  @override
+  String get languageSystem => 'Use system';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get languageChinese => '中文';
+
+  @override
+  String get originalLicences => 'Original licence documents';
+
+  @override
   String get temperature => 'Temperature';
 
   @override
@@ -596,6 +614,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get about => 'About';
+
+  @override
+  String get artworkCredits => 'Dafeiyu artwork and licences';
+
+  @override
+  String get paigeCredits => 'Claude artwork and credits';
+
+  @override
+  String get puffCredits => 'GPT artwork and credits';
 
   @override
   String get weatherData => 'Weather data by Open-Meteo.com';

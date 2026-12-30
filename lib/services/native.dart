@@ -71,6 +71,7 @@ class Native {
         'fahrenheit': settings.fahrenheit,
         'clock': settings.clock.name,
         'presenter': settings.presenter.name,
+        'language': settings.language.name,
       });
     } on PlatformException {
       // Widgets are optional; the app works without them.

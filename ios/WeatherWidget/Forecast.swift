@@ -1,6 +1,29 @@
 import Foundation
 import SwiftUI
 
+/// Dynamic presenter keys need the same language as the SwiftUI labels,
+/// including when the user overrides the device language inside Flutter.
+struct WidgetLanguage {
+  let locale: Locale
+  private let bundle: Bundle
+
+  init(_ choice: String? = nil) {
+    let language: String
+    switch choice {
+    case "zh": language = "zh-Hans"
+    case "en": language = "en"
+    default: language = Bundle.main.preferredLocalizations.first ?? "en"
+    }
+    locale = Locale(identifier: language)
+    bundle = Bundle.main.url(forResource: language, withExtension: "lproj")
+      .flatMap(Bundle.init(url:)) ?? .main
+  }
+
+  func text(_ key: String) -> String {
+    bundle.localizedString(forKey: key, value: nil, table: nil)
+  }
+}
+
 /// Which place and units the app last asked the widgets to show.
 struct WidgetConfig {
   let name: String
@@ -9,26 +32,35 @@ struct WidgetConfig {
   let fahrenheit: Bool
   let clock: String
   var presenter = "nori"
+  var language = WidgetLanguage()
+
+  private static var saved: [String: Any]? {
+    UserDefaults(suiteName: SharedStore.group)?.dictionary(forKey: SharedStore.configKey)
+  }
+
+  /// The app can set a language before a city has been selected.
+  static var savedLanguage: WidgetLanguage {
+    WidgetLanguage(saved?["language"] as? String)
+  }
 
   static func load() -> WidgetConfig? {
     guard
-      let saved = UserDefaults(suiteName: SharedStore.group)?
-        .dictionary(forKey: SharedStore.configKey),
+      let saved,
       let name = saved["name"] as? String,
       let lat = saved["lat"] as? Double,
       let lon = saved["lon"] as? Double
     else { return nil }
+    let language = WidgetLanguage(saved["language"] as? String)
     return WidgetConfig(
-      name: name.isEmpty ? String(localized: "My location") : name, lat: lat, lon: lon,
+      name: name.isEmpty ? language.text("My location") : name, lat: lat, lon: lon,
       fahrenheit: saved["fahrenheit"] as? Bool ?? false,
       clock: saved["clock"] as? String ?? "system",
-      presenter: saved["presenter"] as? String ?? "nori")
+      presenter: saved["presenter"] as? String ?? "nori", language: language)
   }
 
   /// One short line in the presenter's own words.
   func line(for now: Snapshot, in zone: TimeZone) -> String {
-    let text = Bundle.main.localizedString(
-      forKey: "say.\(presenter).\(now.topic)", value: nil, table: nil)
+    let text = language.text("say.\(presenter).\(now.topic)")
     guard let next = now.nextWet else { return text }
     return text.replacingOccurrences(of: "%@", with: hour(next.date, in: zone, inText: true))
   }
@@ -42,11 +74,11 @@ struct WidgetConfig {
   func hour(_ date: Date, in zone: TimeZone, inText: Bool = false) -> String {
     let formatter = DateFormatter()
     formatter.timeZone = zone
-    switch clock {
-    case "h12": formatter.dateFormat = "h a"
-    case "h24": formatter.dateFormat = "HH"
-    default: formatter.setLocalizedDateFormatFromTemplate("j")
-    }
+    let system24 = [.zeroToTwentyThree, .oneToTwentyFour].contains(Locale.current.hourCycle)
+    let use24 = clock == "h24" || (clock == "system" && system24)
+    let chinese = language.locale.language.languageCode == "zh"
+    formatter.locale = Locale(identifier: chinese ? "zh_Hans_CN" : "en_US_POSIX")
+    formatter.dateFormat = use24 ? "HH" : (chinese ? "ah点" : "h a")
     let text = formatter.string(from: date)
     // A bare "18" needs its minutes inside a sentence.
     return inText && text.allSatisfy(\.isNumber) ? "\(text):00" : text

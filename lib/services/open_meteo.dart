@@ -105,6 +105,32 @@ class OpenMeteo {
     }
   }
 
+  /// Reuse the saved GeoNames ID. Looking up a name could match a different
+  /// town, and a change of language should never change the forecast location.
+  Future<Place> localize(Place place, String language) async {
+    final json = await _get(
+      Uri.https('geocoding-api.open-meteo.com', '/v1/get', {
+        'id': place.id,
+        'language': language,
+      }),
+    );
+    final name = json['name'];
+    if (json['id'].toString() != place.id ||
+        name is! String ||
+        name.trim().isEmpty) {
+      throw const WeatherException('Unreadable place name');
+    }
+    try {
+      return place.renamed(
+        name,
+        json['admin1'] as String? ?? '',
+        json['country'] as String? ?? '',
+      );
+    } on TypeError {
+      throw const WeatherException('Unreadable place name');
+    }
+  }
+
   Future<List<Place>> search(String query, String language) async {
     final json = await _get(
       Uri.https('geocoding-api.open-meteo.com', '/v1/search', {
@@ -113,18 +139,24 @@ class OpenMeteo {
         'language': language,
       }),
     );
-    return [
-      for (final r in (json['results'] as List? ?? const []))
-        Place(
-          id: '${(r as Map<String, dynamic>)['id']}',
-          name: r['name'] as String,
-          region: r['admin1'] as String? ?? '',
-          country: r['country'] as String? ?? '',
-          population: (r['population'] as num?)?.toInt() ?? 0,
-          lat: (r['latitude'] as num).toDouble(),
-          lon: (r['longitude'] as num).toDouble(),
-        ),
-    ];
+    try {
+      final results = (json['results'] as List? ?? const [])
+          .cast<Map<String, dynamic>>();
+      return [
+        for (final r in results)
+          Place(
+            id: (r['id'] as int).toString(),
+            name: r['name'] as String,
+            region: r['admin1'] as String? ?? '',
+            country: r['country'] as String? ?? '',
+            population: (r['population'] as num?)?.toInt() ?? 0,
+            lat: (r['latitude'] as num).toDouble(),
+            lon: (r['longitude'] as num).toDouble(),
+          ),
+      ];
+    } on TypeError {
+      throw const WeatherException('Unreadable search results');
+    }
   }
 
   /// Two decimals is about 1 km: enough for weather, too coarse for an address.
@@ -143,6 +175,12 @@ class OpenMeteo {
     if (response.statusCode != 200) {
       throw WeatherException('Service replied ${response.statusCode}');
     }
-    return jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+    try {
+      final json = jsonDecode(utf8.decode(response.bodyBytes));
+      if (json is Map<String, dynamic>) return json;
+    } on FormatException {
+      // A captive portal can return an HTML page with status 200.
+    }
+    throw const WeatherException('Unreadable response');
   }
 }

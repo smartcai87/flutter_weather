@@ -6,6 +6,7 @@ struct WeatherWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "WeatherWidget", provider: Provider()) { entry in
       WeatherWidgetView(entry: entry)
+        .environment(\.locale, (entry.config?.language ?? WidgetConfig.savedLanguage).locale)
         .containerBackground(for: .widget) { entry.look.room }
     }
     .configurationDisplayName("Weather")
@@ -29,11 +30,12 @@ struct Entry: TimelineEntry {
 
 /// Fetches for itself, so the widget stays current when the app is closed.
 struct Provider: TimelineProvider {
-  private static let sampleConfig = WidgetConfig(
-    name: "Lisbon", lat: 38.72, lon: -9.14, fahrenheit: false, clock: "system")
-
   func placeholder(in context: Context) -> Entry {
-    Entry(date: .now, config: Self.sampleConfig, snapshot: .sample, zone: .current)
+    let language = WidgetConfig.savedLanguage
+    let sample = WidgetConfig(
+      name: language.text("Lisbon"), lat: 38.72, lon: -9.14, fahrenheit: false,
+      clock: "system", language: language)
+    return Entry(date: .now, config: sample, snapshot: .sample, zone: .current)
   }
 
   func getSnapshot(in context: Context, completion: @escaping (Entry) -> Void) {
@@ -116,7 +118,9 @@ struct WeatherWidgetView: View {
     } else if family == .accessoryInline || family == .accessoryCircular {
       Image(systemName: "cloud.sun.fill")
     } else {
-      Text(entry.config == nil ? "Open the app to choose a city." : "No connection yet.")
+      let message: LocalizedStringKey =
+        entry.config == nil ? "Open the app to choose a city." : "No connection yet."
+      Text(message)
         .font(.callout)
         .foregroundStyle(family == .accessoryRectangular ? .white : ink)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)

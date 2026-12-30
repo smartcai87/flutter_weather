@@ -139,6 +139,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           WelcomeView(
             model: _model,
             look: look,
+            onSettings: _showSettings,
             onSearch: () => _showCities(search: true),
           )
         else ...[

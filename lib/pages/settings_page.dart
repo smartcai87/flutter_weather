@@ -1,4 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/services.dart';
 
 import '../l10n/app_localizations.dart';
 import '../state/app_model.dart';
@@ -64,6 +65,16 @@ class SettingsPage extends StatelessWidget {
                   model.updateSettings(s.copyWith(presenter: who)),
             ),
             const SizedBox(height: 26),
+            _Choice<AppLanguage>(
+              label: l.language,
+              value: s.language,
+              options: {
+                AppLanguage.system: l.languageSystem,
+                AppLanguage.en: l.languageEnglish,
+                AppLanguage.zh: l.languageChinese,
+              },
+              onChanged: (v) => model.updateSettings(s.copyWith(language: v)),
+            ),
             _Choice<bool>(
               label: l.temperature,
               value: s.fahrenheit,
@@ -95,6 +106,17 @@ class SettingsPage extends StatelessWidget {
             const SizedBox(height: 8),
             Text(l.privacy, style: Ink.body),
             const SizedBox(height: 8),
+            for (final who in Presenter.values.where(
+              (p) => p != Presenter.none,
+            ))
+              Align(
+                alignment: Alignment.centerLeft,
+                child: CupertinoButton(
+                  padding: EdgeInsets.zero,
+                  onPressed: () => _showCredits(context, desk, who),
+                  child: Text(_creditsTitle(l, who)),
+                ),
+              ),
             _link(l.weatherData, 'https://open-meteo.com/'),
             _link(l.placeData, 'https://www.geonames.org/'),
             _link(l.airData, 'https://atmosphere.copernicus.eu/'),
@@ -105,6 +127,85 @@ class SettingsPage extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  String _creditsTitle(AppLocalizations l, Presenter who) => switch (who) {
+    Presenter.nori => l.artworkCredits,
+    Presenter.paige => l.paigeCredits,
+    Presenter.puff => l.puffCredits,
+    Presenter.none => throw ArgumentError.value(who),
+  };
+
+  Future<void> _showCredits(
+    BuildContext context,
+    Color desk,
+    Presenter who,
+  ) async {
+    final path = switch (who) {
+      Presenter.nori => 'tool/dafeiyu_preview',
+      Presenter.paige => 'tool/paige_rive',
+      Presenter.puff => 'tool/puff_rive',
+      Presenter.none => throw ArgumentError.value(who),
+    };
+    // The sheet may stay open during a system language change. The original
+    // licence files are always available, in their original languages.
+    final paths = [
+      '$path/NOTICE.txt',
+      '$path/NOTICE.en.txt',
+      if (who == Presenter.nori) ...[
+        '$path/licenses/YunYueSama/LICENSE',
+        '$path/licenses/YunYueSama/ASSET_LICENSE.md',
+        '$path/licenses/CC-BY-NC-SA-4.0.txt',
+      ],
+    ];
+    final documents = await Future.wait(paths.map(rootBundle.loadString));
+    if (!context.mounted) return;
+    await showCupertinoSheet<void>(
+      context: context,
+      scrollableBuilder: (context, scroll) {
+        final l = AppLocalizations.of(context);
+        final notice = documents[l.localeName == 'zh' ? 0 : 1];
+        final style = Ink.body.copyWith(fontSize: 15);
+        return CupertinoPageScaffold(
+          backgroundColor: desk,
+          navigationBar: CupertinoNavigationBar(
+            automaticallyImplyLeading: false,
+            backgroundColor: desk,
+            middle: Text(
+              _creditsTitle(l, who),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            trailing: CupertinoButton(
+              padding: EdgeInsets.zero,
+              onPressed: () => CupertinoSheetRoute.popSheet(context),
+              child: Text(l.done),
+            ),
+          ),
+          child: SafeArea(
+            child: ListView(
+              controller: scroll,
+              padding: const EdgeInsets.all(20),
+              children: [
+                Center(child: PresenterFace(who, size: 76)),
+                const SizedBox(height: 18),
+                Text(notice.trim(), style: style),
+                if (who == Presenter.nori) ...[
+                  const SizedBox(height: 24),
+                  Text(l.originalLicences, style: Ink.title),
+                  for (final document in documents.skip(2)) ...[
+                    const SizedBox(height: 18),
+                    const Hairline(),
+                    const SizedBox(height: 18),
+                    Text(document.trim(), style: style),
+                  ],
+                ],
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 

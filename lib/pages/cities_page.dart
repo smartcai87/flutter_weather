@@ -40,8 +40,23 @@ class _CitiesPageState extends State<CitiesPage> {
   bool _searching = false;
   bool _failed = false;
   List<Place>? _results;
+  String? _language;
 
   AppModel get _model => widget.model;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final language = AppLocalizations.of(context).localeName;
+    if (_language != null && _language != language) {
+      // A reply in the previous language must not replace the new results.
+      _request++;
+      _results = null;
+      _asked = null;
+      _typed();
+    }
+    _language = language;
+  }
 
   @override
   void dispose() {
@@ -175,7 +190,12 @@ class _CitiesPageState extends State<CitiesPage> {
           title: Text(place.name, style: Ink.body),
           subtitle: place.detail.isEmpty
               ? null
-              : Text(place.detail, style: Ink.label),
+              : Text(
+                  l.localeName == 'zh'
+                      ? place.detail.replaceAll(', ', '，')
+                      : place.detail,
+                  style: Ink.label,
+                ),
           onTap: () => _pick(place),
         );
       },

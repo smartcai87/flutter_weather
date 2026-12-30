@@ -7,8 +7,8 @@ import 'package:flutter/widgets.dart';
 import '../state/settings.dart';
 import 'look.dart';
 import 'presenter_art.dart';
+import 'presenter_rive.dart';
 import 'sky_state.dart';
-import 'vector.dart';
 
 /// Which poke the presenter is reacting to, or null once they are over it.
 class Poke extends ValueNotifier<int?> {
@@ -42,9 +42,8 @@ class Poke extends ValueNotifier<int?> {
   }
 }
 
-/// The presenter on the desk, with the sun or moon going past. Blinks now
-/// and then, and talks for a moment whenever [line] changes. Nothing runs in
-/// between, so an open screen costs no battery.
+/// The stage handles the sky and the entrance. Each Rive artboard owns its
+/// own speech, weather effects and reactions.
 class Stage extends StatefulWidget {
   const Stage({
     super.key,
@@ -77,175 +76,98 @@ class Stage extends StatefulWidget {
   State<Stage> createState() => _StageState();
 }
 
-class _StageState extends State<Stage> with TickerProviderStateMixin {
-  late final _blink = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 170),
-  );
-  late final _talk = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1500),
-  );
+class _StageState extends State<Stage> with SingleTickerProviderStateMixin {
   late final _enter = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 420),
     value: 1,
   );
-  late final _flinch = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 520),
-    value: 1,
+  late final _scale = _enter.drive(
+    Tween(begin: .6, end: 1.0).chain(CurveTween(curve: Curves.easeOutBack)),
   );
-  final _random = math.Random();
-  Timer? _next;
-  bool _still = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _still = MediaQuery.disableAnimationsOf(context);
-    _next?.cancel();
-    if (!_still) _scheduleBlink();
-  }
-
-  void _scheduleBlink() {
-    _next = Timer(Duration(milliseconds: 2600 + _random.nextInt(3600)), () {
-      if (!mounted) return;
-      // Off screen, or behind a sheet, nobody would see it.
-      if (TickerMode.valuesOf(context).enabled) _blink.forward(from: 0);
-      _scheduleBlink();
-    });
-  }
 
   @override
   void didUpdateWidget(Stage old) {
     super.didUpdateWidget(old);
-    if (_still) return;
-    if (old.presenter != widget.presenter) _enter.forward(from: 0);
-    if (widget.poke != null && old.poke != widget.poke) {
-      _flinch.forward(from: 0);
+    if (widget.presenter != old.presenter &&
+        widget.presenter != Presenter.none &&
+        !MediaQuery.disableAnimationsOf(context)) {
+      _enter.forward(from: 0);
     }
-    if (old.line != widget.line && !_talk.isAnimating) _talk.forward(from: 0);
   }
 
   @override
   void dispose() {
-    _next?.cancel();
-    _blink.dispose();
-    _talk.dispose();
     _enter.dispose();
-    _flinch.dispose();
     super.dispose();
   }
 
   void _tap(TapUpDetails tap) {
-    final size = context.size!;
-    final scale = _StagePainter.scaleIn(size);
-    final figure = Rect.fromLTRB(
-      size.width / 2 - PresenterArt.width / 2 * scale,
-      size.height - PresenterArt.desk * scale,
-      size.width / 2 + PresenterArt.width / 2 * scale,
-      size.height,
-    );
-    if (figure.contains(tap.localPosition)) widget.onPoke!();
+    final rig = widget.presenter.rig;
+    if (rig == null) return;
+    final frame = rig.frame(context.size!);
+    final point = (tap.localPosition - frame.topLeft) / frame.width;
+    if (rig.hitArea.contains(point)) widget.onPoke?.call();
   }
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    behavior: HitTestBehavior.opaque,
-    onTapUp: widget.onPoke == null ? null : _tap,
-    child: _picture(context),
-  );
-
-  Widget _picture(BuildContext context) => RepaintBoundary(
-    child: ClipRect(
-      child: TweenAnimationBuilder<SkyState>(
-        tween: SkyTween(end: widget.sky ?? const SkyState()),
-        duration: _still ? Duration.zero : const Duration(milliseconds: 160),
-        builder: (context, sky, _) => CustomPaint(
-          size: Size.infinite,
-          painter: _StagePainter(
-            presenter: widget.presenter,
-            look: widget.look,
-            mood: widget.mood,
-            sky: widget.sky == null ? null : sky,
-            blink: _blink,
-            talk: _talk,
-            enter: _enter,
-            flinch: _flinch,
-            poked: widget.poke != null,
+  Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
+    final rig = widget.presenter.rig;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapUp: widget.onPoke == null || rig == null ? null : _tap,
+      child: RepaintBoundary(
+        child: ClipRect(
+          child: TweenAnimationBuilder<SkyState>(
+            tween: SkyTween(end: widget.sky ?? const SkyState()),
+            duration: still ? Duration.zero : const Duration(milliseconds: 160),
+            child: rig == null
+                ? null
+                : CustomSingleChildLayout(
+                    delegate: PresenterLayout(rig),
+                    child: ScaleTransition(
+                      alignment: Alignment.bottomCenter,
+                      scale: still ? const AlwaysStoppedAnimation(1.0) : _scale,
+                      child: rig.display(
+                        still: still,
+                        line: widget.line,
+                        mood: widget.mood,
+                        poke: widget.poke,
+                      ),
+                    ),
+                  ),
+            builder: (context, sky, child) => CustomPaint(
+              size: Size.infinite,
+              painter: widget.sky == null
+                  ? null
+                  : _StagePainter(widget.look, sky),
+              child: child,
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _StagePainter extends CustomPainter {
-  _StagePainter({
-    required this.presenter,
-    required this.look,
-    required this.mood,
-    required this.sky,
-    required this.blink,
-    required this.talk,
-    required this.enter,
-    required this.flinch,
-    required this.poked,
-  }) : super(repaint: Listenable.merge([blink, talk, enter, flinch]));
+  _StagePainter(this.look, this.sky);
 
-  final Presenter presenter;
   final Look look;
-  final Mood mood;
-  final SkyState? sky;
-  final Animation<double> blink;
-  final Animation<double> talk;
-  final Animation<double> enter;
-  final Animation<double> flinch;
-  final bool poked;
+  final SkyState sky;
+  static final _cloud = Path()
+    ..moveTo(-32, 14)
+    ..cubicTo(-44, 14, -44, -4, -31, -4)
+    ..cubicTo(-30, -20, -8, -24, -2, -11)
+    ..cubicTo(6, -20, 23, -14, 21, -2)
+    ..cubicTo(38, -4, 40, 14, 28, 14)
+    ..close();
 
-  /// No bigger than this, so a shorter line doesn't make them grow.
-  static double scaleIn(Size size) => math.min(
-    1.25,
-    math.min(
-      size.height / PresenterArt.height,
-      size.width / PresenterArt.width,
-    ),
-  );
-
+  /// The sun or moon on its way across, and clouds coming in over it.
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
-    if (sky case final sky?) _light(canvas, size, sky);
-    if (presenter == Presenter.none) return;
-
-    final scale = scaleIn(size);
-    // Pops up on arrival, a little past the mark and back, and bobs along
-    // with what is being said. The feet stay where they are.
-    final pop = 0.6 + 0.4 * Curves.easeOutBack.transform(enter.value);
-    final bob = talk.isAnimating
-        ? 0.012 * math.sin(talk.value * math.pi * 9) * (1 - talk.value)
-        : 0.0;
-    // Squashed by a poke, then springs back.
-    final t = flinch.value;
-    final squash = 0.13 * math.cos(t * math.pi * 3) * math.pow(1 - t, 2) - bob;
-    canvas.save();
-    canvas.translate(size.width / 2, size.height);
-    canvas.scale(scale * pop * (1 + squash * 0.7), scale * pop * (1 - squash));
-    canvas.translate(-PresenterArt.width / 2, -PresenterArt.desk);
-    PresenterArt.paint(
-      canvas,
-      presenter,
-      mood: mood,
-      open: blink.isAnimating ? (blink.value * 2 - 1).abs() : 1,
-      talking: talk.isAnimating && math.sin(talk.value * math.pi * 9) > 0,
-      poked: poked,
-    );
-    canvas.restore();
-  }
-
-  /// The sun or moon on its way across, and clouds coming in over it.
-  void _light(Canvas canvas, Size size, SkyState sky) {
     final up =
         (sky.sunHeight.abs() / 0.12).clamp(0.0, 1.0) *
         ((0.8 - sky.clouds) / 0.25).clamp(0.0, 1.0);
@@ -272,11 +194,7 @@ class _StagePainter extends CustomPainter {
       canvas.save();
       canvas.translate(at.dx * size.width, at.dy * size.height + 14 * scale);
       canvas.scale(scale);
-      canvas.fill(
-        'M-32 14C-44 14 -44 -4 -31 -4C-30 -20 -8 -24 -2 -11'
-        'C6 -20 23 -14 21 -2C38 -4 40 14 28 14Z',
-        cloud.withValues(alpha: a),
-      );
+      canvas.drawPath(_cloud, Paint()..color = cloud.withValues(alpha: a));
       canvas.restore();
     }
 
@@ -286,12 +204,7 @@ class _StagePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_StagePainter old) =>
-      old.presenter != presenter ||
-      old.look != look ||
-      old.mood != mood ||
-      old.poked != poked ||
-      old.sky != sky;
+  bool shouldRepaint(_StagePainter old) => old.look != look || old.sky != sky;
 }
 
 /// A presenter's head in a round frame, for choosing between them.
@@ -302,27 +215,19 @@ class PresenterFace extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => ClipOval(
-    child: CustomPaint(
-      size: Size.square(size),
-      painter: _FacePainter(presenter),
-    ),
-  );
-}
-
-class _FacePainter extends CustomPainter {
-  _FacePainter(this.presenter);
-
-  final Presenter presenter;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawColor(Look.of(presenter).room, BlendMode.src);
-    canvas.scale(size.width / 176);
-    canvas.translate(-32, 6);
-    PresenterArt.paint(canvas, presenter);
+  Widget build(BuildContext context) {
+    final rig = presenter.rig;
+    if (rig == null) return const SizedBox.shrink();
+    return ClipOval(
+      child: ColoredBox(
+        color: Look.of(presenter).room,
+        child: Image.asset(
+          rig.portrait,
+          width: size,
+          height: size,
+          excludeFromSemantics: true,
+        ),
+      ),
+    );
   }
-
-  @override
-  bool shouldRepaint(_FacePainter old) => old.presenter != presenter;
 }

@@ -16,11 +16,13 @@ class WelcomeView extends StatefulWidget {
     super.key,
     required this.model,
     required this.look,
+    required this.onSettings,
     required this.onSearch,
   });
 
   final AppModel model;
   final Look look;
+  final VoidCallback onSettings;
   final VoidCallback onSearch;
 
   @override
@@ -66,13 +68,29 @@ class _WelcomeViewState extends State<WelcomeView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // The greeting keeps its place, so nothing moves while they answer.
-        Stack(
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Visibility.maintain(
-              visible: poke == null,
-              child: Text(hello, style: speech),
+            Expanded(
+              child: Stack(
+                children: [
+                  Visibility.maintain(
+                    visible: poke == null,
+                    child: Text(hello, style: speech),
+                  ),
+                  if (poke != null) Text(line, style: speech),
+                ],
+              ),
             ),
-            if (poke != null) Text(line, style: speech),
+            CupertinoButton(
+              padding: EdgeInsets.zero,
+              onPressed: widget.onSettings,
+              child: Icon(
+                CupertinoIcons.gear,
+                color: look.ink,
+                semanticLabel: l.settings,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 10),

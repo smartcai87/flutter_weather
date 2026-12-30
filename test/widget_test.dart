@@ -1,11 +1,15 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_weather/main.dart';
 import 'package:flutter_weather/services/open_meteo.dart';
 import 'package:flutter_weather/state/app_model.dart';
 import 'package:flutter_weather/state/settings.dart';
+import 'package:flutter_weather/widgets/presenter_rive.dart';
 import 'package:flutter_weather/widgets/stage.dart';
 import 'package:flutter_weather/widgets/time_strip.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support.dart';
@@ -15,11 +19,11 @@ void main() {
 
   Future<AppModel> open(
     WidgetTester tester, {
-    bool offline = false,
+    http.Client? web,
     bool empty = false,
     Size size = const Size(402, 874),
     double textScale = 1,
-    Locale locale = const Locale('en'),
+    Locale? locale = const Locale('en'),
   }) async {
     tester.view.physicalSize = size * 3;
     tester.view.devicePixelRatio = 3;
@@ -28,7 +32,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     final model = AppModel(
       prefs: await SharedPreferences.getInstance(),
-      api: OpenMeteo(client: fakeWeb(fail: offline ? (_) => true : null)),
+      api: OpenMeteo(client: web ?? fakeWeb()),
       native: FakeNative(),
       clock: parisNow,
     );
@@ -46,6 +50,145 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Location is off'), findsOneWidget);
   });
+
+  testWidgets('reduced motion keeps the new portraits, stills and replies', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    final model = await open(tester, empty: true, locale: const Locale('zh'));
+    Finder asset(String name) => find.image(AssetImage(name));
+    expect(asset('assets/dafeiyu_face.png'), findsOneWidget);
+    expect(asset('assets/paige_face.png'), findsOneWidget);
+    expect(asset('assets/puff_face.png'), findsOneWidget);
+    expect(asset('assets/dafeiyu.png'), findsOneWidget);
+    await tester.tap(find.text('小笺'));
+    await tester.pumpAndSettle();
+    expect(model.settings.presenter, Presenter.paige);
+    expect(asset('assets/dafeiyu.png'), findsNothing);
+    expect(asset('assets/paige.png'), findsOneWidget);
+    expect(find.byType(RivePresenter), findsNothing);
+    await tester.tap(asset('assets/paige.png'));
+    await tester.pump();
+    await tester.tap(asset('assets/paige.png'));
+    await tester.pump();
+    expect(find.text('发带歪了……请稍等。'), findsOneWidget);
+    await tester.tap(find.text('云团'));
+    await tester.pumpAndSettle();
+    expect(asset('assets/paige.png'), findsNothing);
+    expect(find.text('发带歪了……请稍等。'), findsNothing);
+    expect(asset('assets/puff.png'), findsOneWidget);
+    expect(find.byType(RivePresenter), findsNothing);
+    await tester.tap(asset('assets/puff.png'));
+    await tester.pump();
+    expect(find.text('哇！吓我一跳！'), findsOneWidget);
+  });
+
+  testWidgets('language is selectable before choosing a city', (tester) async {
+    final model = await open(tester, empty: true, size: const Size(320, 568));
+    await tester.tap(find.bySemanticsLabel('Settings').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('中文'));
+    await tester.pumpAndSettle();
+    expect(find.text('语言'), findsOneWidget);
+    expect(find.text('播报员'), findsOneWidget);
+    await tester.tap(find.text('云团').hitTestable());
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('完成').last);
+    await tester.pumpAndSettle();
+    expect(find.text('嗨，我是云团！今天去哪里？'), findsOneWidget);
+    expect(find.text('搜索城市'), findsOneWidget);
+    expect(model.settings.language, AppLanguage.zh);
+    await tester.tap(find.bySemanticsLabel('设置').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Done').last);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Hey, I’m Puff! Where are we going today?'),
+      findsOneWidget,
+    );
+    expect(model.settings.presenter, Presenter.puff);
+  });
+
+  testWidgets('the forecast follows system languages until overridden', (
+    tester,
+  ) async {
+    final device = tester.platformDispatcher;
+    device.localesTestValue = const [Locale('fr'), Locale('zh', 'CN')];
+    final model = await open(tester, locale: null);
+    expect(find.text('播报员 阿浪'), findsOneWidget);
+    expect(model.language, 'zh');
+    device.localesTestValue = const [Locale('fr')];
+    await tester.pumpAndSettle();
+    expect(find.text('Presented by Nori'), findsOneWidget);
+    expect(model.language, 'en');
+    await tester.tap(find.bySemanticsLabel('Settings').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    device.localesTestValue = const [Locale('zh')];
+    await tester.pumpAndSettle();
+    expect(find.text('Language'), findsOneWidget);
+    await tester.tap(find.text('Use system'));
+    await tester.pumpAndSettle();
+    expect(find.text('设置'), findsOneWidget);
+    expect(model.settings.language, AppLanguage.system);
+    await tester.tap(find.bySemanticsLabel('完成').last);
+    await tester.pumpAndSettle();
+    expect(find.text('播报员 阿浪'), findsOneWidget);
+    expect(find.bySemanticsLabel('城市'), findsWidgets);
+  });
+
+  for (final (language, title, path, credit) in [
+    (
+      'en',
+      'GPT artwork and credits',
+      'tool/puff_rive',
+      'GPT dragon girl · Puff',
+    ),
+    ('en', 'Claude artwork and credits', 'tool/paige_rive', 'Claude · Paige'),
+    (
+      'en',
+      'Dafeiyu artwork and licences',
+      'tool/dafeiyu_preview',
+      'Dafeiyu · Seaside Weather Desk',
+    ),
+    ('zh', 'GPT 娘 · 署名与说明', 'tool/puff_rive', 'GPT 娘 · 云团'),
+    ('zh', 'Claude 娘 · 署名与说明', 'tool/paige_rive', 'Claude 娘 · 小笺'),
+    ('zh', '大肥鱼 · 署名与许可', 'tool/dafeiyu_preview', '大肥鱼 · 海边天气台'),
+  ]) {
+    testWidgets('$title opens the correct bundled notice', (tester) async {
+      // A previous language's asset futures belong to a different fake clock.
+      rootBundle.clear();
+      await open(tester, size: const Size(430, 1120), locale: Locale(language));
+      await tester.tap(
+        find.bySemanticsLabel(language == 'zh' ? '设置' : 'Settings').last,
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text(title));
+      await tester.tap(find.text(title));
+      // Asset reads leave the fake clock. Await the same cached futures as
+      // the sheet before advancing the route transition.
+      final notice = await tester.runAsync(() async {
+        if (path == 'tool/dafeiyu_preview') {
+          await rootBundle.loadString('$path/licenses/YunYueSama/LICENSE');
+          await rootBundle.loadString(
+            '$path/licenses/YunYueSama/ASSET_LICENSE.md',
+          );
+          await rootBundle.loadString('$path/licenses/CC-BY-NC-SA-4.0.txt');
+        }
+        final zh = await rootBundle.loadString('$path/NOTICE.txt');
+        final en = await rootBundle.loadString('$path/NOTICE.en.txt');
+        return language == 'zh' ? zh : en;
+      });
+      expect(notice, contains(credit));
+      expect(notice, contains('ZipZipPipe'));
+      await tester.pumpAndSettle();
+      expect(find.text(notice!.trim()), findsOneWidget);
+    });
+  }
 
   testWidgets('shows the forecast and its credit', (tester) async {
     await open(tester);
@@ -232,16 +375,40 @@ void main() {
     expect(model.settings.presenter, Presenter.none);
   });
 
-  testWidgets('the presenter rests between blinks', (tester) async {
-    await open(tester);
+  testWidgets('Puff stays still when Rive is unavailable', (tester) async {
+    final model = await open(tester);
+    model.updateSettings(model.settings.copyWith(presenter: Presenter.puff));
+    await tester.pump();
     await tester.pump(const Duration(seconds: 1));
+    expect(find.image(const AssetImage('assets/puff.png')), findsOneWidget);
     expect(tester.binding.hasScheduledFrame, isFalse);
   });
 
   testWidgets('says so when the weather cannot load', (tester) async {
-    await open(tester, offline: true);
+    await open(tester, web: fakeWeb(fail: (_) => true));
     expect(find.textContaining('No signal'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
+  });
+
+  testWidgets('a non-JSON forecast offers a working retry', (tester) async {
+    var broken = true;
+    final web = fakeWeb();
+    final model = await open(
+      tester,
+      web: MockClient((request) async {
+        if (broken) return http.Response('<html/>', 200);
+        return web.get(request.url);
+      }),
+    );
+    expect(model.hasFailed(paris), isTrue);
+    expect(model.isLoading(paris), isFalse);
+    expect(find.text('Try again'), findsOneWidget);
+
+    broken = false;
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(model.hasFailed(paris), isFalse);
+    expect(find.textContaining(' now, '), findsOneWidget);
   });
 
   testWidgets('changing to Fahrenheit changes the numbers', (tester) async {
@@ -267,6 +434,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(model.places.single.name, 'Paris');
   });
+
+  testWidgets(
+    'a non-JSON city search stops loading and allows another search',
+    (tester) async {
+      final web = fakeWeb();
+      await open(
+        tester,
+        empty: true,
+        web: MockClient((request) async {
+          if (request.url.queryParameters['name'] == 'par') {
+            return http.Response('<html/>', 200);
+          }
+          return web.get(request.url);
+        }),
+      );
+      await tester.tap(find.text('Search for a city'));
+      await tester.pumpAndSettle();
+      final search = find.byType(CupertinoSearchTextField);
+      await tester.enterText(search, 'par');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+      expect(find.textContaining('Search needs a connection'), findsOneWidget);
+      expect(find.byType(CupertinoActivityIndicator), findsNothing);
+
+      await tester.enterText(search, 'Paris');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(find.text('Île-de-France, France'), findsOneWidget);
+    },
+  );
 
   testWidgets('searches a word the input method leaves as typed', (
     tester,

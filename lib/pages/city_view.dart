@@ -584,11 +584,15 @@ class _CityViewState extends State<CityView> {
               : widget.page.toDouble();
           final away = at - widget.page;
           // One presenter for every city: the page slides, they don't.
-          return Opacity(
-            opacity: away.abs() < 0.5 ? 1 : 0,
-            child: Transform.translate(
-              offset: Offset(away * width, 0),
-              child: child,
+          final visible = away.abs() < 0.5;
+          return TickerMode(
+            enabled: visible,
+            child: Opacity(
+              opacity: visible ? 1 : 0,
+              child: Transform.translate(
+                offset: Offset(away * width, 0),
+                child: child,
+              ),
             ),
           );
         },

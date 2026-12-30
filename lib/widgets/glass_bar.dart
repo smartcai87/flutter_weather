@@ -31,12 +31,23 @@ class GlassBar extends StatefulWidget {
 
 class _GlassBarState extends State<GlassBar> {
   MethodChannel? _channel;
+  String? _locale;
 
   Map<String, Object> _params(AppLocalizations l) => {
     'dark': widget.dark,
     'citiesLabel': l.cities,
     'settingsLabel': l.settings,
   };
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final l = AppLocalizations.of(context);
+    if (_locale != l.localeName) {
+      _locale = l.localeName;
+      _channel?.invokeMethod<void>('update', _params(l));
+    }
+  }
 
   @override
   void didUpdateWidget(GlassBar old) {

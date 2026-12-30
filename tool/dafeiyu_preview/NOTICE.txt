@@ -1,0 +1,42 @@
+大肥鱼 · 海边天气台
+
+本组美术改编按 CC BY-NC-SA 4.0 共享。仅限非商业使用。转载请保留署名、来源和许可，并注明改动。公开分享再改编作品时，请按相同或兼容许可共享，保留接收者依协议享有的权利。
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+角色与设定图
+
+上善无形（上善）创作了鲸鱼娘原始形象。
+https://space.bilibili.com/4456176
+
+ZipZipPipe 在原角色基础上创作了 DeepSeek 女仆版设计。
+https://www.pixiv.net/artworks/148186519
+
+YunYueSama 提供了 Q 版形象参考。Copyright (c) 2026 YunYueSama
+https://github.com/YunYueSama/codex-deepseek-pet
+
+xiaoweigen 结合上述设计，用 AI 辅助改编并整理了 Q 版基础造型六视图。
+https://github.com/xiaoweigen/deepseek-dafeiyu-assets/blob/main/images/base-six-views.png
+
+上游署名与历次修改说明
+https://github.com/xiaoweigen/deepseek-dafeiyu-assets/blob/main/NOTICE.md
+
+本次改编
+
+Flutter Weather 参考六视图的左前 45° 视角重绘矢量角色，制作了眨眼、呼吸、摆尾、口型、点击反应及雨滴效果。原图未见品牌标志，演示省略了视角标注，另绘海边背景。dafeiyu.riv 为透明背景角色动画，网页和视频展示了该动画在海边场景中的效果。
+
+裙装版将基础六视图的白色连体衣改为本样板新绘的蓝白女仆裙，增加荷叶边发箍、蝴蝶结、围裙和衬裙。外裙、围裙和衬裙分别制作了动态效果。
+
+后续修订按原图重绘了刘海、五官、双手和白色圆头鞋，调整了眨眼和手腕动作。网页的“对照原图”使用同一张基础六视图展示局部细节。原图未嵌入 Rive 动画。
+
+手部修订重绘了左手的虎口、指尖和袖口阴影，增加抬手时手指舒展、落地时放松的动作，并修整了右手食指外缘和指尖重叠处。
+
+鞋履修订将白色圆头鞋改为黑色皮鞋，增加鞋面高光和鞋底细节，保留白袜和原有脚部动作。
+
+Flutter Weather 将本版用于阿浪（Nori）的欢迎页和天气播报。选择器头像、静态形象和 iOS 小组件图片均从同一动画画板导出。
+
+本作品为非官方同人创作。署名不表示原作者或 DeepSeek 认可或赞助本项目。各项权利归相应权利人所有，商标等第三方权利未另行授权。
+
+请随作品保留本声明和所附许可。YunYueSama 可授权的贡献另适用《大肥鱼项目署名许可 1.0》。素材范围说明中的相对链接指向下列原仓库版本。
+https://github.com/YunYueSama/codex-deepseek-pet/tree/7661c8b304c5400701f91da01b1a643a207331de
+
+本声明适用于角色美术和动画改编。网页使用的 Rive Web 运行时遵循其 MIT 许可。

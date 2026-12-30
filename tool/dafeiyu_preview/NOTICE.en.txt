@@ -1,0 +1,40 @@
+Dafeiyu · Seaside Weather Desk
+
+This artwork adaptation is shared under CC BY-NC-SA 4.0 for noncommercial use only. Keep the credits, source links and licence, and indicate changes. Share further adaptations under the same or a compatible licence and preserve the rights granted to recipients.
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+Character and reference artwork
+
+上善无形 (上善) created the original whale girl.
+https://space.bilibili.com/4456176
+
+ZipZipPipe designed the DeepSeek maid version based on the original character.
+https://www.pixiv.net/artworks/148186519
+
+YunYueSama provided the chibi reference. Copyright (c) 2026 YunYueSama
+https://github.com/YunYueSama/codex-deepseek-pet
+
+xiaoweigen used these designs and AI assistance to adapt and compile the six views of the base chibi character.
+https://github.com/xiaoweigen/deepseek-dafeiyu-assets/blob/main/images/base-six-views.png
+
+Earlier credits and change history
+https://github.com/xiaoweigen/deepseek-dafeiyu-assets/blob/main/NOTICE.md
+
+Changes by Flutter Weather
+
+The vector drawing follows the front-left 45° view. The animation adds blinking, breathing, tail movement, speech, tap reactions and rain. The source had no visible brand marks. The demo omits the view labels and adds a seaside background. The dafeiyu.riv file has a transparent background. The web and video previews show the seaside scene.
+
+The plain white outfit was replaced with a blue and white maid dress, a ruffled headband, bows, an apron and a petticoat. The outer skirt, apron and petticoat move independently.
+
+Later revisions redrew the fringe, facial features, hands and round-toed shoes, and adjusted blinking and wrist movement. The web comparison shows details of the same reference sheet. The sheet itself is not embedded in the Rive animation.
+
+Further work refined the left thumb, fingertips and cuff shading, the right index finger and overlapping fingers. The fingers extend as the hands rise and relax on landing. Black leather shoes with highlights and detailed soles replaced the white shoes. The white socks and foot movement remain.
+
+Flutter Weather uses this adaptation for Nori on the welcome and forecast screens. The picker portrait, still pose and iOS widget images come from the same artboard.
+
+This is an unofficial fan work. Credits imply no endorsement or sponsorship by the artists or DeepSeek. The respective owners retain their rights. No additional rights to trademarks or other third-party materials are granted.
+
+Keep this notice and the attached original licences with the work. The Dafeiyu Project Attribution Licence 1.0 also applies to contributions that YunYueSama can license. Relative links in the asset notes refer to this revision of the original repository.
+https://github.com/YunYueSama/codex-deepseek-pet/tree/7661c8b304c5400701f91da01b1a643a207331de
+
+This notice covers the character art and animation adaptation. The web preview uses the Rive Web runtime under its MIT licence.

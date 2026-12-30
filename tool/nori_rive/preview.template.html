@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>__NAME__ · 海边天气台</title>
+<style>
+  :root { font-family:"PingFang SC", "Microsoft YaHei", system-ui, sans-serif; color:#163961; }
+  * { box-sizing:border-box }
+  body { margin:0; background:#ade5ff; overflow:hidden; user-select:none }
+  canvas { position:fixed; inset:0; width:100%; height:100%; touch-action:manipulation }
+  button { color:inherit; border:0; background:transparent; cursor:pointer; font:inherit; font-weight:600;
+    display:inline-flex; align-items:center; justify-content:center; gap:6px; border-radius:24px;
+    height:46px; padding:0 16px; line-height:1; touch-action:manipulation;
+    transition:background .16s, transform .16s }
+  button:hover { background:#ddf3ff }
+  button:active { transform:scale(.94) }
+  button:focus-visible { outline:3px solid #2d6ecb; outline-offset:3px }
+  svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.85;
+    stroke-linecap:round; stroke-linejoin:round; flex-shrink:0 }
+  header { position:fixed; inset:0 56px auto; text-align:center; top:max(4vh,env(safe-area-inset-top));
+    pointer-events:none; text-shadow:0 1px 1px #ffffff85 }
+  small { display:block; font-size:clamp(12px,1.6vh,16px); font-weight:700; letter-spacing:.16em;
+    color:#285781 }
+  h1 { margin:6px auto; font-size:clamp(17px,min(3.2vh,5vw),34px); font-weight:700; line-height:1.35 }
+  #pause { position:fixed; top:max(18px,env(safe-area-inset-top)); right:max(18px,env(safe-area-inset-right));
+    width:44px; height:44px; padding:0; background:#f8fdff9c; border:1px solid #ffffffc0 }
+  #pause:hover { background:#fff }
+  #attribution { position:fixed; top:max(18px,env(safe-area-inset-top)); left:max(18px,env(safe-area-inset-left));
+    background:#f8fdffad; height:44px; font-size:14px; border:1px solid #ffffffc0 }
+  #attribution:hover { background:#fff }
+  #attribution svg { width:18px }
+  dialog { color:#19385f; border:none; width:min(570px,92vw); max-height:82vh; margin:auto;
+    background:#f8fcff; border-radius:24px; padding:0 24px 22px; box-shadow:0 24px 110px #0e2b5960;
+    font-size:14px; line-height:1.75; user-select:text; overflow-wrap:anywhere }
+  dialog::backdrop { background:#10294775 }
+  dialog form { display:flex; position:sticky; top:0; background:#f8fcff; align-items:center;
+    justify-content:space-between; border-bottom:1px solid #d7e6f2; padding:12px 0 }
+  dialog h2 { font-size:19px; margin:0 }
+  dialog h3 { margin-bottom:6px; font-size:16px }
+  dialog form button { padding:0 12px; background:#dfedfc; height:36px }
+  dialog a { color:#255f9b }
+  dialog details { padding:10px 0; border-top:1px solid #dae6f0 }
+  dialog summary { font-weight:600; cursor:pointer }
+  dialog pre { white-space:pre-wrap; font:13px/1.7 system-ui }
+  @media(max-width:650px), (max-height:650px) {
+    #attribution { width:44px; height:44px; padding:0 }
+    #attribution span { display:none }
+  }
+  #pause svg { width:19px; fill:currentColor }
+  #pause[data-stopped=false] .play, #pause[data-stopped=true] .stop { display:none }
+  nav { position:fixed; left:50%; transform:translateX(-50%); bottom:max(5.2vh,env(safe-area-inset-bottom));
+    display:flex; white-space:nowrap; background:#fffef9f5; align-items:center; border:1.5px solid white;
+    border-radius:38px; padding:7px; gap:2px; font-size:16px; box-shadow:0 5px 0 #c3904830,0 8px 32px #995d1f19 }
+  [aria-pressed=true] { background:#1c5289 !important; color:white }
+  #sun svg { fill:#ffd658; stroke:#e99327 }
+  #sun[aria-pressed=true] svg { stroke:#ffe075; fill:#ffe075 }
+  #rain svg { fill:#b8e5ff; stroke:#3382c7 }
+  #rain[aria-pressed=true] svg { stroke:#bceeff; fill:#bceeff }
+  #talk { margin-left:10px; position:relative }
+  #talk::before { content:''; position:absolute; left:-7px; width:1px; height:21px; background:#c8dbe8 }
+  #talk svg { stroke:#3978b3 }
+  #poke svg { stroke:#e77754; fill:#ffe5cb }
+  @media(max-width:500px) {
+    header { top:max(8vh,env(safe-area-inset-top)); left:16px; right:16px }
+    nav { width:calc(100vw - 30px); max-width:377px; bottom:max(7.5vh,env(safe-area-inset-bottom));
+      font-size:14px; padding:6px }
+    nav button { flex:1; gap:4px; padding:0 3px }
+    nav svg { width:19px; height:19px }
+    #poke { flex:1.22 }
+  }
+  @media(max-height:650px) {
+    header { top:4vh }
+    small { display:none }
+    h1 { margin:0 }
+    nav { bottom:3vh; padding:4px; font-size:14px }
+    nav button { height:38px }
+    #pause { top:8px; right:8px; width:38px; height:38px }
+    #attribution { top:8px; left:8px; width:38px; height:38px }
+  }
+  @media(max-height:400px) {
+    nav { bottom:2vh }
+    nav button { height:32px }
+  }
+  @media(prefers-reduced-motion:reduce) { button { transition:none } }
+  .movie .ui { display:none }
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="__DESCRIPTION__"></canvas>
+<div class="ui">
+  <!--__CREDITS__-->
+  <!--__COMPARE__-->
+  <header>
+    <small>__NAME__ · 海边天气台</small>
+    <h1 id="caption" aria-live="polite">正在准备天气播报…</h1>
+  </header>
+  <button id="pause" data-stopped="false" aria-label="暂停动画">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path class="stop" d="M7 5h2.6v14H7zM14.4 5H17v14h-2.6z"/>
+      <path class="play" d="M7 5l12 7-12 7z"/>
+    </svg>
+  </button>
+  <nav aria-label="切换天气与动作">
+    <button id="sun" aria-pressed="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1.5v2M12 20.5v2M1.5 12h2M20.5 12h2M4.6 4.6L6 6M18 18l1.4 1.4M4.6 19.4L6 18M18 6l1.4-1.4"/></svg>
+      晴天
+    </button>
+    <button id="rain" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14a4 4 0 0 1 0-8 5.7 5.7 0 0 1 10.9 1.1A3.5 3.5 0 1 1 18 14zM7 17l-1 2M13 17l-1.5 4M18 17l-1 2"/></svg>
+      小雨
+    </button>
+    <button id="talk" title="播放口型和字幕">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18H6a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4h-6l-5 3zM7 10v2m3-4v6m4-5v4m3-3v2"/></svg>
+      播报
+    </button>
+    <button id="poke">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 14V6a1.75 1.75 0 0 1 3.5 0v5l6 .9a2 2 0 0 1 1.6 2.3l-.8 5.1a2.4 2.4 0 0 1-2.4 2H11a3.3 3.3 0 0 1-2.8-1.5l-4.1-5.1a1.7 1.7 0 0 1 2.4-2.3l3 2zM4 4l1.8 1M7 1l1 1.3M16 4l1.5-1"/></svg>
+      戳一戳
+    </button>
+  </nav>
+</div>
+<script type="module">
+/*__RIVE__*/
+/*__COAST__*/
+const get = id => document.getElementById(id);
+const bytes = data => Uint8Array.from(atob(data), ch => ch.charCodeAt(0));
+const movie = new URLSearchParams(location.search).get('movie') === '1';
+document.body.classList.toggle('movie', movie);
+
+async function init() {
+  const rive = await Rive({wasmBinary:bytes('__WASM__')});
+  const file = await rive.load(bytes('__ASSET__'), null, false);
+  const art = file.defaultArtboard();
+  const sideView = art.name === 'Dafeiyu';
+  const sm = new rive.StateMachineInstance(art.stateMachineByName('Weather'), art);
+  const inputs = {};
+  for (let i = 0; i < sm.inputCount(); i++) {
+    const input = sm.input(i);
+    inputs[input.name] = input.type === rive.SMIInput.bool ? input.asBool() : input.asTrigger();
+  }
+
+  const scene = get('scene');
+  const ctx = scene.getContext('2d', {alpha:false});
+  const actor = document.createElement('canvas');
+  const gfx = rive.makeRenderer(actor);
+  let time = 0, wet = 0, speakingUntil = 0, smilingUntil = 0, bounds;
+  let paused = !movie && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let prev = 0, request = 0;
+
+  function caption() {
+    const rain = inputs.Rain.value;
+    const message = time < smilingUntil ? (sideView ? '哎呀，尾巴藏不住啦！' : '嘿嘿，接住一朵云！')
+      : time < speakingUntil ? rain ? '有小雨，出门记得带伞哦！' : '今天晴，海边有微风！'
+      : rain ? (sideView ? '雨滴在尾巴上跳舞呢。' : '听，雨滴在敲我的帽子。') : '一起去看海吗？';
+    if (get('caption').textContent !== message) get('caption').textContent = message;
+  }
+
+  // The offline player and frame-by-frame recording share the same Rive state machine.
+  function step(dt) {
+    time += dt;
+    wet += Math.sign(+inputs.Rain.value - wet) * Math.min(Math.abs(+inputs.Rain.value - wet), 1.6 * dt);
+    do {
+      const delta = Math.min(1 / 60, dt);
+      sm.advanceAndApply(delta);
+      dt -= delta;
+    } while (dt > 1e-7);
+    gfx.clear();
+    gfx.save();
+    gfx.align(rive.Fit.contain, rive.Alignment.center,
+      {minX:0, minY:0, maxX:actor.width, maxY:actor.height}, art.bounds);
+    art.draw(gfx);
+    gfx.restore();
+    rive.resolveAnimationFrame();
+    bounds = paintSea(ctx, innerWidth, innerHeight, movie, time, wet, actor, sideView);
+    if (!movie) caption();
+  }
+
+  function resize() {
+    const ratio = Math.min(2, devicePixelRatio);
+    scene.width = Math.round(innerWidth * ratio);
+    scene.height = Math.round(innerHeight * ratio);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    actor.width = actor.height = Math.min(1600, Math.ceil(1.4 * Math.min(scene.width, scene.height)));
+    step(0);
+  }
+
+  function animate(now) {
+    step(prev ? Math.min(.06, (now - prev) / 1000) : 0);
+    prev = now;
+    request = requestAnimationFrame(animate);
+  }
+  function play(on) {
+    paused = !on;
+    get('pause').dataset.stopped = String(paused);
+    get('pause').setAttribute('aria-label', paused ? '播放动画' : '暂停动画');
+    cancelAnimationFrame(request);
+    prev = 0;
+    if (on && !movie) request = requestAnimationFrame(animate);
+  }
+  function weather(rain) {
+    inputs.Rain.value = rain;
+    get('sun').setAttribute('aria-pressed', String(!rain));
+    get('rain').setAttribute('aria-pressed', String(rain));
+    if (paused) { wet = +rain; step(.22); }
+  }
+  function talk() {
+    if (paused) play(true);
+    if (time < speakingUntil) return;
+    inputs.Talk.fire();
+    speakingUntil = time + 2.4;
+  }
+  function poke() {
+    if (paused) play(true);
+    if (time < smilingUntil) return;
+    inputs.Poke.fire();
+    smilingUntil = time + 92/60;
+  }
+  const hit = e => {
+    const x = (e.clientX - bounds.x) / bounds.size;
+    const y = (e.clientY - bounds.y) / bounds.size;
+    return Math.hypot(x, y) < .46 || (sideView && x > .2 && x < .45 && y > .04 && y < .4);
+  };
+  scene.onpointermove = e => { scene.style.cursor = hit(e) ? 'pointer' : 'default'; };
+  scene.onclick = e => { if (hit(e)) poke(); };
+  get('sun').onclick = () => weather(false);
+  get('rain').onclick = () => weather(true);
+  get('poke').onclick = poke;
+  get('talk').onclick = talk;
+  get('pause').onclick = () => play(paused);
+  function bindDialog(button, dialog) {
+    let resume = false;
+    button.onclick = () => {
+      resume = !paused;
+      play(false);
+      dialog.showModal();
+      dialog.scrollTop = 0;
+    };
+    dialog.onclose = () => { if (resume) play(true); };
+  }
+  if (get('credits')) bindDialog(get('attribution'), get('credits'));
+  window.addEventListener('resize', resize);
+  if (!movie && get('compare')) {
+    // Keep a sharp, neutral first pose for comparison even on a narrow display.
+    actor.width = actor.height = 1620;
+    step(0);
+    window.comparePose(actor.toDataURL());
+    bindDialog(get('show-compare'),get('compare'));
+  }
+  resize();
+  play(!paused);
+  if (!movie && location.hash === '#compare') get('show-compare')?.click();
+  if (movie) window.demo = { step, weather, talk, poke };
+}
+init().catch(e => {
+  get('caption').textContent = '加载失败，请用新版浏览器打开。';
+  console.error(e);
+});
+</script>
+</body>
+</html>

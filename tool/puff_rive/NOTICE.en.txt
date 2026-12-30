@@ -1,0 +1,15 @@
+GPT dragon girl · Puff
+
+Character concept
+ZipZipPipe, Dragon Girls — Character Turnarounds
+https://www.bilibili.com/opus/1238613841710940181
+
+Chibi reference
+The adaptation uses a supplied screenshot showing the front, side and back of the white and lilac dragon girl. The archive lists the illustration as a repost from the comments on Bilibili. It does not identify the illustrator.
+https://aigengtu.com/zh/meme/4028
+
+Adaptation
+Flutter Weather redrew the white hair, violet eyes, curved horns, wings, scaled tail and white dress from the front view. Amethyst snowflakes replace the knot emblems on the hair ornament and belt. The animation adds blinking, breathing, speech, wing beats, jumps and weather effects. The Rive file contains no part of the original screenshot. The app portrait, still pose and iOS widget images were exported from the animation.
+
+Permissions
+This unofficial fan adaptation is unaffiliated with OpenAI and has no endorsement from OpenAI. The respective owners retain their rights to the designs, illustrations and trademarks. Permission to adapt, distribute or commercially use the original design and chibi artwork in an app has yet to be verified. Check these permissions before release. Licences for other presenters do not cover this character.
