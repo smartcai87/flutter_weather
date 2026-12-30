@@ -1,201 +1,240 @@
-import 'package:collection/collection.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_weather/database/database.dart';
-import 'package:flutter_weather/widgets/segment_control.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
-class SettingsPage extends StatefulWidget {
+import '../l10n/app_localizations.dart';
+import '../state/app_model.dart';
+import '../state/settings.dart';
+import '../utils/script.dart';
+import '../widgets/look.dart';
+import '../widgets/stage.dart';
+
+class SettingsPage extends StatelessWidget {
+  const SettingsPage({
+    super.key,
+    required this.model,
+    required this.controller,
+  });
+
+  final AppModel model;
+  final ScrollController controller;
+
   @override
-  _SettingsPageState createState() => _SettingsPageState();
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: model,
+    builder: (context, _) => _page(context),
+  );
+
+  Widget _page(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final s = model.settings;
+    final desk = Look.of(s.presenter).desk;
+    return CupertinoPageScaffold(
+      backgroundColor: desk,
+      navigationBar: CupertinoNavigationBar(
+        automaticallyImplyLeading: false,
+        backgroundColor: desk,
+        border: null,
+        middle: Text(l.settings),
+        trailing: CupertinoButton(
+          padding: EdgeInsets.zero,
+          onPressed: () => CupertinoSheetRoute.popSheet(context),
+          child: Icon(
+            CupertinoIcons.xmark_circle_fill,
+            color: Ink.soft,
+            size: 28,
+            semanticLabel: l.done,
+          ),
+        ),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: ListView(
+          controller: controller,
+          padding: EdgeInsets.fromLTRB(
+            20,
+            12,
+            20,
+            24 + MediaQuery.paddingOf(context).bottom,
+          ),
+          children: [
+            Text(l.presenter, style: Ink.label),
+            const SizedBox(height: 10),
+            PresenterPicker(
+              selected: s.presenter,
+              onSelect: (who) =>
+                  model.updateSettings(s.copyWith(presenter: who)),
+            ),
+            const SizedBox(height: 26),
+            _Choice<bool>(
+              label: l.temperature,
+              value: s.fahrenheit,
+              options: const {false: '°C', true: '°F'},
+              onChanged: (v) => model.updateSettings(s.copyWith(fahrenheit: v)),
+            ),
+            _Choice<WindUnit>(
+              label: l.wind,
+              value: s.wind,
+              options: const {
+                WindUnit.kmh: 'km/h',
+                WindUnit.mph: 'mph',
+                WindUnit.ms: 'm/s',
+              },
+              onChanged: (v) => model.updateSettings(s.copyWith(wind: v)),
+            ),
+            _Choice<ClockStyle>(
+              label: l.clock,
+              value: s.clock,
+              options: {
+                ClockStyle.system: l.clockSystem,
+                ClockStyle.h12: l.clock12,
+                ClockStyle.h24: l.clock24,
+              },
+              onChanged: (v) => model.updateSettings(s.copyWith(clock: v)),
+            ),
+            const SizedBox(height: 12),
+            Text(l.about, style: Ink.label),
+            const SizedBox(height: 8),
+            Text(l.privacy, style: Ink.body),
+            const SizedBox(height: 8),
+            _link(l.weatherData, 'https://open-meteo.com/'),
+            _link(l.placeData, 'https://www.geonames.org/'),
+            _link(l.airData, 'https://atmosphere.copernicus.eu/'),
+            _link(
+              l.dataLicence,
+              'https://creativecommons.org/licenses/by/4.0/',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _link(String text, String url) => Align(
+    alignment: Alignment.centerLeft,
+    child: CupertinoButton(
+      padding: EdgeInsets.zero,
+      minimumSize: const Size(44, 44),
+      onPressed: () => model.native.openUrl(url),
+      child: Text(text),
+    ),
+  );
 }
 
-class _SettingsPageState extends State<SettingsPage> {
-  Map<String, int> _oldSettings = {};
-  Map<String, int> _settings = {};
+/// Three faces, and the choice to do without one.
+class PresenterPicker extends StatelessWidget {
+  const PresenterPicker({
+    super.key,
+    required this.selected,
+    required this.onSelect,
+    this.withNone = true,
+    this.color = Ink.strong,
+  });
 
-  Future<void> loadSettings() async {
-    DatabaseManager manager = DatabaseManager();
-    int timeType = await manager.query("time_type");
-    int temperatureType = await manager.query("temperature_type");
-    int themeType = await manager.query("theme_type");
-
-    final settings = {
-      'time_type': timeType,
-      'temperature_type': temperatureType,
-      'theme_type': themeType,
-    };
-
-    _oldSettings = Map<String, int>.from(settings);
-
-    setState(() {
-      _settings = settings;
-    });
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    loadSettings();
-  }
+  final Presenter selected;
+  final ValueChanged<Presenter> onSelect;
+  final bool withNone;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    int timeType = _settings['time_type'];
-    int temperatureType = _settings['temperature_type'];
-    int themeType = _settings['theme_type'];
-
-    Widget buildHeader(String text) => Container(
-          height: 40,
-          padding: EdgeInsets.fromLTRB(20, 0, 0, 0),
-          alignment: Alignment.centerLeft,
-          child: Text(text, style: Theme.of(context).textTheme.title),
-        );
-
-    final timeSettings = <Widget>[
-      buildHeader('Time'),
-      SegmentControl(
-        key: UniqueKey(),
-        selectedIndex: timeType,
-        titles: ['12h', '24h'],
-        onPressed: (int index) => selectTimeType(index),
-      ),
-    ];
-
-    final temperatureSettings = <Widget>[
-      buildHeader('Temperature'),
-      SegmentControl(
-        key: UniqueKey(),
-        selectedIndex: temperatureType,
-        titles: ['°C', '°F'],
-        onPressed: (int index) => selectTemperatureType(index),
-      ),
-    ];
-
-    final themeInfo = [
-      {'name': 'theme0', 'image': 'assets/images/theme_0.jpg'},
-      {'name': 'theme1', 'image': 'assets/images/theme_1.jpg'},
-      {'name': 'theme2', 'image': 'assets/images/theme_2.jpg'},
-      {'name': 'theme3', 'image': 'assets/images/theme_3.jpg'},
-    ];
-
-    var items = <Widget>[];
-    for (int i = 0; i < themeInfo.length; i++) {
-      final info = themeInfo[i];
-      if (i == themeType) {
-        items.add(GridTile(
-          child: InkResponse(
-            enableFeedback: true,
-            child: Stack(
-              fit: StackFit.expand,
-              children: <Widget>[
-                Card(
-                  child: Image.asset(
-                    info['image'],
-                    fit: BoxFit.cover,
+    final l = AppLocalizations.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final who in Presenter.values)
+          if (withNone || who != Presenter.none)
+            Expanded(
+              child: Semantics(
+                selected: who == selected,
+                inMutuallyExclusiveGroup: true,
+                child: CupertinoButton(
+                  padding: EdgeInsets.zero,
+                  onPressed: () => onSelect(who),
+                  child: Column(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: who == selected
+                                ? color
+                                : const Color(0x00000000),
+                            width: 2.5,
+                          ),
+                        ),
+                        child: who == Presenter.none
+                            ? Container(
+                                width: 62,
+                                height: 62,
+                                decoration: const BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: Ink.line,
+                                ),
+                                child: Icon(
+                                  CupertinoIcons.text_alignleft,
+                                  color: color,
+                                  size: 24,
+                                ),
+                              )
+                            : PresenterFace(who, size: 62),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        who.label(l),
+                        textAlign: TextAlign.center,
+                        style: Ink.label.copyWith(
+                          color: color,
+                          fontWeight: who == selected
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                Container(
-                  padding: EdgeInsets.fromLTRB(0, 12, 12, 0),
-                  alignment: Alignment.topRight,
-                  child: Icon(Icons.check_circle_outline, color: Colors.white),
-                ),
-              ],
-            ),
-            onTap: () => selectThemeType(i),
-          ),
-        ));
-      } else {
-        items.add(GridTile(
-          child: InkResponse(
-            enableFeedback: true,
-            child: Card(
-              child: Image.asset(
-                info['image'],
-                fit: BoxFit.cover,
               ),
             ),
-            onTap: () => selectThemeType(i),
-          ),
-        ));
-      }
-    }
-
-    final themesGrid = GridView.count(
-      primary: false,
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      childAspectRatio: 1.0,
-      padding: const EdgeInsets.all(4.0),
-      mainAxisSpacing: 4.0,
-      crossAxisSpacing: 4.0,
-      children: items,
+      ],
     );
+  }
+}
 
-    final themes = <Widget>[
-      buildHeader('Theme'),
-      themesGrid,
-    ];
+class _Choice<T extends Object> extends StatelessWidget {
+  const _Choice({
+    required this.label,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+  });
 
-    final children = <Widget>[
-      ...timeSettings,
-      ...temperatureSettings,
-      ...themes,
-    ];
+  final String label;
+  final T value;
+  final Map<T, String> options;
+  final ValueChanged<T> onChanged;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Settings'),
-        leading: IconButton(
-          icon: const BackButtonIcon(),
-          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-          onPressed: () {
-            final res =
-                !DeepCollectionEquality().equals(_settings, _oldSettings);
-
-            var type = 0;
-            if (res) {
-              type = 1;
-              if (_settings['temperature_type'] !=
-                  _oldSettings['temperature_type']) {
-                type = 2;
-              }
-            }
-            Navigator.pop(context, type);
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 24),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(label, style: Ink.label),
+        const SizedBox(height: 8),
+        CupertinoSlidingSegmentedControl<T>(
+          groupValue: value,
+          thumbColor: const Color(0x4DFFFFFF),
+          children: {
+            for (final MapEntry(:key, value: text) in options.entries)
+              key: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 9),
+                child: Text(text, style: Ink.body.copyWith(fontSize: 15)),
+              ),
+          },
+          onValueChanged: (v) {
+            if (v != null) onChanged(v);
           },
         ),
-      ),
-      body: ListView.separated(
-        padding: EdgeInsets.fromLTRB(0, 20, 0, 40),
-        itemCount: children.length,
-        itemBuilder: (context, index) {
-          return children[index];
-        },
-        separatorBuilder: (context, index) {
-          return Divider();
-        },
-      ),
-    );
-  }
-
-  selectTimeType(int index) {
-    DatabaseManager manager = DatabaseManager();
-    manager.set("time_type", index);
-    _settings['time_type'] = index;
-  }
-
-  selectTemperatureType(int index) {
-    DatabaseManager manager = DatabaseManager();
-    manager.set("temperature_type", index);
-    _settings['temperature_type'] = index;
-  }
-
-  selectThemeType(int index) {
-    DatabaseManager manager = DatabaseManager();
-    manager.set("theme_type", index);
-    _settings['theme_type'] = index;
-    final settings = Map<String, int>.from(_settings);
-    // update UI
-    setState(() {
-      _settings = settings;
-    });
-  }
+      ],
+    ),
+  );
 }

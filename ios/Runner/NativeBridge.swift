@@ -1,0 +1,119 @@
+import CoreLocation
+import Flutter
+import UIKit
+import WidgetKit
+
+/// The iOS side of `lib/services/native.dart`: location, place names, links
+/// and the widgets' shared settings.
+final class NativeBridge: NSObject, CLLocationManagerDelegate {
+  private let channel: FlutterMethodChannel
+  private let manager = CLLocationManager()
+  private let geocoder = CLGeocoder()
+  private var waiting: [(language: String, result: FlutterResult)] = []
+
+  init(messenger: FlutterBinaryMessenger) {
+    channel = FlutterMethodChannel(name: "flutter_weather/native", binaryMessenger: messenger)
+    super.init()
+    manager.delegate = self
+    // A forecast covers kilometres; asking for more would only cost battery.
+    manager.desiredAccuracy = kCLLocationAccuracyKilometer
+    channel.setMethodCallHandler { [weak self] call, result in
+      self?.handle(call, result)
+    }
+  }
+
+  private func handle(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
+    let args = call.arguments as? [String: Any] ?? [:]
+    switch call.method {
+    case "locate":
+      locate(language: args["language"] as? String ?? "en", result)
+    case "convertHan":
+      result(convertHan(args))
+    case "syncWidget":
+      syncWidget(args)
+      result(nil)
+    case "openUrl":
+      open(call.arguments as? String)
+      result(nil)
+    case "openSettings":
+      open(UIApplication.openSettingsURLString)
+      result(nil)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  private func open(_ address: String?) {
+    guard let address, let url = URL(string: address) else { return }
+    UIApplication.shared.open(url)
+  }
+
+  // MARK: Location
+
+  private func locate(language: String, _ result: @escaping FlutterResult) {
+    waiting.append((language, result))
+    proceed()
+  }
+
+  private func proceed() {
+    guard !waiting.isEmpty else { return }
+    switch manager.authorizationStatus {
+    case .notDetermined: manager.requestWhenInUseAuthorization()
+    case .authorizedWhenInUse, .authorizedAlways: manager.requestLocation()
+    default: fail("denied")
+    }
+  }
+
+  func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+    if manager.authorizationStatus != .notDetermined { proceed() }
+  }
+
+  func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+    fail((error as? CLError)?.code == .denied ? "denied" : "unavailable")
+  }
+
+  func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+    guard let location = locations.last, let language = waiting.first?.language else { return }
+    let callers = waiting
+    waiting = []
+    geocoder.reverseGeocodeLocation(location, preferredLocale: Locale(identifier: language)) {
+      placemarks, _ in
+      // The name can be missing: inside China, Apple's lookup only covers China.
+      // The forecast still works, and Dart calls the place "My location".
+      let mark = placemarks?.first
+      let place: [String: Any] = [
+        "name": mark?.locality ?? mark?.administrativeArea ?? mark?.name ?? "",
+        "country": mark?.country ?? "",
+        "lat": location.coordinate.latitude,
+        "lon": location.coordinate.longitude,
+      ]
+      callers.forEach { $0.result(place) }
+    }
+  }
+
+  private func fail(_ code: String) {
+    let callers = waiting
+    waiting = []
+    callers.forEach { $0.result(FlutterError(code: code, message: nil, details: nil)) }
+  }
+
+  // MARK: Chinese
+
+  /// Open-Meteo knows Tokyo as 東京 but not as 东京, so queries go out in both
+  /// scripts and answers come back in the reader's own.
+  private func convertHan(_ args: [String: Any]) -> [String] {
+    let texts = args["texts"] as? [String] ?? []
+    let direction = args["simplified"] as? Bool == true ? "Hant-Hans" : "Hans-Hant"
+    return texts.map { $0.applyingTransform(StringTransform(direction), reverse: false) ?? $0 }
+  }
+
+  // MARK: Widgets
+
+  private func syncWidget(_ args: [String: Any]) {
+    guard let shared = UserDefaults(suiteName: SharedStore.group) else { return }
+    let old = shared.dictionary(forKey: SharedStore.configKey)
+    if let old, NSDictionary(dictionary: old).isEqual(to: args) { return }
+    shared.set(args, forKey: SharedStore.configKey)
+    WidgetCenter.shared.reloadAllTimelines()
+  }
+}
