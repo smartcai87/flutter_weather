@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <title>Privacy Policy · Flutter Weather</title>
+  <link rel="icon" href="icon.png">
+  <link rel="stylesheet" href="policy.css">
+  <link rel="alternate" hreflang="zh-Hans" href="privacy.html">
+  <link rel="alternate" hreflang="en" href="privacy-en.html">
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="icon.png" alt="" width="48" height="48">Flutter Weather</div>
+    <nav aria-label="Language">
+      <a href="privacy.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+      <a href="privacy-en.html" lang="en" hreflang="en" aria-current="page">English</a>
+    </nav>
+  </header>
+  <main>
+    <h1>Privacy Policy</h1>
+    <p class="meta">Flutter Weather 2.0 · iOS · Effective <time datetime="2026-12-31">December 31, 2026</time></p>
+    <p class="intro">You can search for a city without creating an account or turning on location access. Flutter Weather and its widgets show no ads, do not track you across apps or websites, and do not sell personal information.</p>
+    <section>
+      <h2>What information is used for weather forecasts?</h2>
+      <p><strong>City search.</strong> As you type a place name, the app sends your query to Apple Maps to find matching places. If the service is unavailable or returns no results, the app checks a built-in list of places. The app does not keep a separate search history.</p>
+      <p><strong>My location.</strong> If you choose this feature and grant permission, the app asks iOS for your location while in use. It requests approximate location by default. If you keep My location in your list, the app requests a new location when it opens or returns to the foreground. The app may send the location supplied by iOS or a saved city’s coordinates to Apple’s geocoding service to find a place name or translate it. The app does not continuously monitor your location in the background.</p>
+      <p><strong>Forecasts.</strong> The app and widgets round latitude and longitude to two decimal places before requesting weather from Apple WeatherKit. This rounding applies to weather requests. Coordinates stored on your device or used for place names may be more precise.</p>
+    </section>
+    <section>
+      <h2>What stays on your device?</h2>
+      <p>The app saves place names and coordinates, city order, your last selection, language, units, clock format, presenter preference and recent forecasts on your device. Places and preferences remain until you change or remove them. New forecasts replace cached ones. Offline, the app only shows forecasts that still cover the current time.</p>
+      <p>To display weather on your Home Screen or Lock Screen, the app shares the first place’s name, rounded coordinates, forecast and display preferences with its widgets through on-device storage. Widgets can update forecasts while the app is closed without requesting a new device location. Anyone who can see your screen may see the place name.</p>
+    </section>
+    <section>
+      <h2>How can you turn off location access or delete data?</h2>
+      <p><strong>Stop location updates.</strong> In iOS Settings → Privacy &amp; Security → Location Services, select this app and choose Never. This stops new location fixes. To stop weather requests for your last saved location, also remove My location from your list.</p>
+      <p><strong>Remove a place.</strong> In the app, go to Cities → Edit and remove the entry. The app deletes the place and its cached names and forecasts. Widgets follow the new first place. Previous snapshots or cached data may remain until the system refreshes them or the cache is replaced.</p>
+      <p><strong>Clear all local app data.</strong> Choose Delete App in iOS. Offload App keeps documents and data. System backups are managed through your device and iCloud settings.</p>
+    </section>
+    <section>
+      <h2>Which services process information?</h2>
+      <p>The developer does not run a server that receives or stores your location, searches or weather history. The app shares only the information needed for the features described above with Apple services. We require providers handling user data to offer protection at least equivalent to this policy and applicable requirements. Network requests may also involve connection details such as your IP address. See the <a href="https://www.apple.com/legal/privacy/en-ww/">Apple Privacy Policy</a> for details.</p>
+      <p>GitHub Pages hosts this page. GitHub logs and stores visitors’ IP addresses for security. This page contains no analytics or advertising scripts. The <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a> explains how GitHub handles and retains site visit and feedback data.</p>
+    </section>
+    <aside>
+      <h2>Privacy questions and deletion requests</h2>
+      <p>For questions, deletion requests or help, contact the project maintainer, smartcai87, through <a href="https://github.com/smartcai87/flutter_weather/issues">GitHub Issues</a>. The developer cannot remotely erase data from your device. Use the steps above to clear local data.</p>
+      <p><strong>Issues are public.</strong> Describe the problem without sharing your exact location, contact details, device identifiers or screenshots containing personal information.</p>
+    </aside>
+  </main>
+  <footer>We will post changes here and update the effective date.</footer>
+</body>
+</html>

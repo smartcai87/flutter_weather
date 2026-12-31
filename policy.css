@@ -1,0 +1,59 @@
+:root {
+  color-scheme: light dark;
+  --sky: #d8edff;
+  --page: #f9fbfe;
+  --ink: #172e49;
+  --text: #344e65;
+  --line: #cbdce9;
+  --link: #075d97;
+  --soft: #e7f3fc;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --sky: #172f50;
+    --page: #101a29;
+    --ink: #f3f8ff;
+    --text: #c5d4e5;
+    --line: #314961;
+    --link: #91d2ff;
+    --soft: #192c42;
+  }
+}
+* { box-sizing: border-box }
+body {
+  margin: 0 auto;
+  padding: 0 max(20px, (100% - 710px) / 2) 40px;
+  background: linear-gradient(var(--sky), transparent 390px) no-repeat, var(--page);
+  color: var(--text);
+  font: 1.04rem/1.72 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+  overflow-wrap: anywhere;
+}
+a { color: var(--link); text-underline-offset: .18em }
+a:hover { text-decoration-thickness: 2px }
+a:focus-visible { outline: 3px solid currentColor; outline-offset: 4px }
+header, .brand, nav { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
+header { justify-content: space-between; padding: 34px 0 46px }
+.brand { color: var(--ink); font-weight: 700; font-size: 1.1rem }
+.brand img { border-radius: 23%; box-shadow: 0 4px 13px #123a6519 }
+nav { gap: 0; padding: 3px; border-radius: 23px; background: var(--page) }
+nav a { border-radius: 20px; padding: 7px 15px; font-size: .9rem; font-weight: 600; text-decoration: none }
+nav [aria-current] { background: var(--ink); color: var(--page) }
+h1, h2 { color: var(--ink); line-height: 1.28; text-wrap: balance }
+h1 { font-size: clamp(2.1rem, 6vw, 3.1rem); letter-spacing: -.03em; margin: 0 }
+.meta, footer { font-size: .92rem }
+.meta { margin: 10px 0 24px }
+.intro { font-size: 1.16rem; color: var(--ink); margin: 0 0 36px }
+section { padding: 26px 0; border-top: 1px solid var(--line) }
+h2 { margin: 0; font-size: 1.35rem }
+p { margin: 12px 0 0 }
+strong { color: var(--ink) }
+aside { background: var(--soft); padding: 22px 24px; border-radius: 18px }
+footer { padding-top: 26px }
+@media (max-width: 520px) {
+  header { padding: 22px 0 36px }
+  .brand { gap: 8px; font-size: 1rem }
+  .brand img { width: 38px; height: 38px }
+  nav a { padding: 7px 10px }
+  section { padding: 22px 0 }
+  aside { padding: 18px }
+}

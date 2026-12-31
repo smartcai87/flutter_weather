@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <title>隐私政策 · Flutter 天气</title>
+  <link rel="icon" href="icon.png">
+  <link rel="stylesheet" href="policy.css">
+  <link rel="alternate" hreflang="zh-Hans" href="privacy.html">
+  <link rel="alternate" hreflang="en" href="privacy-en.html">
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="icon.png" alt="" width="48" height="48">Flutter 天气</div>
+    <nav aria-label="语言">
+      <a href="privacy.html" lang="zh-Hans" hreflang="zh-Hans" aria-current="page">简体中文</a>
+      <a href="privacy-en.html" lang="en" hreflang="en">English</a>
+    </nav>
+  </header>
+  <main>
+    <h1>隐私政策</h1>
+    <p class="meta">Flutter 天气 2.0 · iOS · 生效日期 <time datetime="2026-12-31">2026 年 12 月 31 日</time></p>
+    <p class="intro">你可以直接搜索城市看天气，无需注册或开启定位。Flutter 天气及其小组件不投放广告，不跟踪你在其他应用或网站上的活动，也不出售个人信息。</p>
+    <section>
+      <h2>哪些信息会用于查询天气？</h2>
+      <p><strong>搜索城市。</strong>输入地名时，应用会通过 Apple 地图服务发送搜索词，查找匹配地点。没有结果或服务不可用时，应用会尝试匹配内置地名表。应用不会单独保存搜索历史。</p>
+      <p><strong>使用我的位置。</strong>选择此功能并授权后，应用会在使用期间向 iOS 请求位置，默认使用大致位置。若保留“我的位置”，打开应用或回到前台时会重新请求。应用可将 iOS 返回的位置或已保存城市的坐标交给 Apple 地理编码服务，以显示当地地名或切换语言。应用不会在后台持续定位。</p>
+      <p><strong>获取预报。</strong>主应用和小组件通过 Apple WeatherKit 获取天气。请求前会将纬度和经度分别四舍五入到小数点后两位。这个处理只针对天气请求，设备上保存的坐标和用于查找地名的坐标可能更精细。</p>
+    </section>
+    <section>
+      <h2>设备上保存了什么？</h2>
+      <p>应用在设备上保存城市名称及坐标、城市顺序、上次选择、语言、单位、时钟格式和播报员偏好，以及最近的天气预报。城市和偏好会保留到你更改或移除它们。新预报会替换旧缓存，离线时仅显示预报时段内的数据。</p>
+      <p>为在主屏幕和锁屏上显示天气，应用通过设备上的共享存储将列表首个地点的名称、舍入后的坐标、预报及显示偏好提供给小组件。小组件可在应用关闭时自行更新预报，无需重新定位。其他能看到屏幕的人也可能看到该地名。</p>
+    </section>
+    <section>
+      <h2>如何关闭定位或删除数据？</h2>
+      <p><strong>停止定位。</strong>在 iOS“设置 → 隐私与安全性 → 定位服务”中找到本应用，选择“永不”。这会停止获取新位置。若要停止使用上次保存的位置查询天气，请同时移除“我的位置”。</p>
+      <p><strong>移除地点。</strong>在应用的“城市 → 编辑”中移除对应条目，应用会删除该地点及其名称和预报缓存。小组件会跟随新的首个地点，旧快照或缓存可能保留到系统刷新或缓存被替换。</p>
+      <p><strong>清除全部本地数据。</strong>在 iOS 中选择“删除 App”。“卸载 App”会保留文稿和数据。系统备份由你的设备和 iCloud 设置管理。</p>
+    </section>
+    <section>
+      <h2>哪些服务会处理信息？</h2>
+      <p>开发者没有接收或保存你的位置、搜索词和天气记录的自有服务器。应用仅为上述功能向 Apple 服务提供必要信息，并要求处理用户数据的服务提供方提供不低于本政策及适用要求的保护。网络请求也可能涉及 IP 地址等连接信息。有关 Apple 的处理方式，请参阅 <a href="https://www.apple.com/legal/privacy/szh/">Apple 隐私政策</a>。</p>
+      <p>本页托管在 GitHub Pages。访问时，GitHub 会出于安全目的记录并保存访问者的 IP 地址。本页不含分析或广告脚本。网页访问和反馈信息的处理及保留方式见 <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub 隐私声明</a>。</p>
+    </section>
+    <aside>
+      <h2>隐私问题与删除请求</h2>
+      <p>如需了解数据处理方式、请求删除或寻求帮助，请通过项目维护者 smartcai87 的 <a href="https://github.com/smartcai87/flutter_weather/issues">GitHub Issues</a> 联系我们。开发者无法远程清除你设备上的数据，请按上面的步骤操作。</p>
+      <p><strong>反馈是公开的。</strong>请只描述问题，不要发布具体位置、联系方式、设备标识符或含有个人信息的截图。</p>
+    </aside>
+  </main>
+  <footer>政策如有变化，我们会在此页面公布并更新生效日期。</footer>
+</body>
+</html>
