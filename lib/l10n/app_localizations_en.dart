@@ -470,30 +470,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get airQuality => 'Air quality';
-
-  @override
-  String get aqiGood => 'Good';
-
-  @override
-  String get aqiModerate => 'Moderate';
-
-  @override
-  String get aqiSensitive => 'Poor for sensitive groups';
-
-  @override
-  String get aqiUnhealthy => 'Unhealthy';
-
-  @override
-  String get aqiVeryUnhealthy => 'Very unhealthy';
-
-  @override
-  String get aqiHazardous => 'Hazardous';
-
-  @override
-  String get unavailable => 'Not available here';
-
-  @override
   String get sunset => 'Sunset';
 
   @override
@@ -616,6 +592,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get about => 'About';
 
   @override
+  String get projectSummary =>
+      'Flutter Weather is a free, open-source personal project with no profit motive, ads or in-app purchases.';
+
+  @override
+  String get sourceCode => 'View source on GitHub';
+
+  @override
+  String get codeLicence => 'Code licence · MIT';
+
+  @override
+  String get licenceScope =>
+      'The MIT licence covers original code the project has the right to license. You may modify, distribute and use that code commercially. Keep the copyright and permission notices. Third-party software and data have their own terms.';
+
+  @override
+  String get licenceLoadFailed => 'Could not read the licence file.';
+
+  @override
+  String get packageLicences => 'Third-party software licences';
+
+  @override
+  String get artworkHeading => 'Characters and artwork';
+
+  @override
+  String get artworkScope =>
+      'The three presenters are unofficial fan adaptations. Their designs, animations, portraits and widget images are outside the MIT code licence. The respective owners retain their rights.';
+
+  @override
   String get artworkCredits => 'Dafeiyu artwork and licences';
 
   @override
@@ -625,18 +628,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get puffCredits => 'GPT artwork and credits';
 
   @override
-  String get weatherData => 'Weather data by Open-Meteo.com';
-
-  @override
-  String get dataLicence => 'Data licence: CC BY 4.0';
-
-  @override
-  String get placeData => 'City names from GeoNames';
-
-  @override
-  String get airData => 'Air quality from Copernicus';
-
-  @override
   String get privacy =>
-      'No account, ads or tracking. Your position is rounded to about 1 km before it is used to fetch a forecast.';
+      'No account or tracking. You can search for a city without sharing your location. Forecast requests use coordinates rounded to two decimal places.';
+
+  @override
+  String get privacyPolicy => 'Privacy Policy';
 }

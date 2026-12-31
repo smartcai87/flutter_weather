@@ -85,7 +85,7 @@ struct WidgetConfig {
   }
 }
 
-/// The slice of Open-Meteo's reply that fits in a widget.
+/// The slice of the shared WeatherKit forecast that fits in a widget.
 struct Reply: Codable {
   struct Current: Codable {
     let time: Double
@@ -106,7 +106,7 @@ struct Reply: Codable {
     let sunset: [Double?]
   }
 
-  let source: String?
+  let source: String
   let latitude: Double?
   let longitude: Double?
   let issued: Double?
@@ -127,31 +127,10 @@ struct Reply: Codable {
     {
       return shared
     }
-    do {
-      let data = try await AppleForecast.fetch(lat: config.lat, lon: config.lon)
-      let reply = try decoder.decode(Reply.self, from: data)
-      if reply.snapshot(at: now) != nil { return reply }
-    } catch {
-      // An offline or unauthorized WeatherKit request can still use Open-Meteo.
-    }
-    var url = URLComponents(string: "https://api.open-meteo.com/v1/forecast")!
-    url.queryItems = [
-      .init(name: "latitude", value: String(format: "%.2f", config.lat)),
-      .init(name: "longitude", value: String(format: "%.2f", config.lon)),
-      .init(name: "timezone", value: "auto"),
-      .init(name: "timeformat", value: "unixtime"),
-      .init(name: "forecast_days", value: "3"),
-      .init(name: "current", value: "temperature_2m,weather_code"),
-      .init(name: "hourly", value: "temperature_2m,weather_code,precipitation_probability"),
-      .init(name: "daily", value: "temperature_2m_max,temperature_2m_min,sunrise,sunset"),
-    ]
-    var request = URLRequest(url: url.url!)
-    request.timeoutInterval = 15
-    let (data, response) = try await URLSession.shared.data(for: request)
-    guard (response as? HTTPURLResponse)?.statusCode == 200 else {
-      throw URLError(.badServerResponse)
-    }
-    return try JSONDecoder().decode(Reply.self, from: data)
+    let data = try await AppleForecast.fetch(lat: config.lat, lon: config.lon)
+    let reply = try decoder.decode(Reply.self, from: data)
+    guard reply.snapshot(at: now) != nil else { throw URLError(.cannotParseResponse) }
+    return reply
   }
 
   /// The last good reply, for when the network is not there.
@@ -165,7 +144,7 @@ struct Reply: Codable {
     guard
       let data = UserDefaults(suiteName: SharedStore.group)?.data(forKey: SharedStore.replyKey),
       let saved = try? JSONDecoder().decode(Cached.self, from: data),
-      saved.lat == config.lat, saved.lon == config.lon
+      saved.reply.source == "weatherkit", saved.lat == config.lat, saved.lon == config.lon
     else { return nil }
     return saved.reply
   }
@@ -180,16 +159,20 @@ struct Reply: Codable {
 
   func snapshot(at date: Date) -> Snapshot? {
     let now = date.timeIntervalSince1970
-    guard let i = hourly.time.lastIndex(where: { $0 <= now }),
+    let hours = hourly.time.count
+    let days = daily.time.count
+    guard source == "weatherkit",
+      hourly.temperature_2m.count == hours, hourly.weather_code.count == hours,
+      hourly.precipitation_probability.count == hours,
+      daily.temperature_2m_max.count == days, daily.temperature_2m_min.count == days,
+      daily.sunrise.count == days, daily.sunset.count == days,
+      let i = hourly.time.lastIndex(where: { $0 <= now }), now - hourly.time[i] < 3600,
       let temp = hourly.temperature_2m[i],
       let d = daily.time.lastIndex(where: { $0 <= now }),
       let high = daily.temperature_2m_max[d], let low = daily.temperature_2m_min[d]
     else { return nil }
-    // Only Open-Meteo stamps rain at the end of its hour.
-    let shift = source == "weatherkit" ? 0 : 1
-    let last = hourly.time.count - 1
-    func code(_ n: Int) -> Int { hourly.weather_code[min(n + shift, last)] ?? 0 }
-    func chance(_ n: Int) -> Double { hourly.precipitation_probability[min(n + shift, last)] ?? 0 }
+    func code(_ n: Int) -> Int { hourly.weather_code[n] ?? 0 }
+    func chance(_ n: Int) -> Double { hourly.precipitation_probability[n] ?? 0 }
     let next = (i + 1..<min(i + 7, hourly.time.count)).compactMap { n -> Snapshot.Hour? in
       guard let temp = hourly.temperature_2m[n] else { return nil }
       let time = hourly.time[n]

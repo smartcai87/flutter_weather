@@ -4,11 +4,9 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_weather/models/place.dart';
 import 'package:flutter_weather/services/native.dart';
-import 'package:flutter_weather/services/open_meteo.dart';
+import 'package:flutter_weather/services/weather_service.dart';
 import 'package:flutter_weather/state/app_model.dart';
 import 'package:flutter_weather/state/settings.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support.dart';
@@ -21,14 +19,15 @@ const hereInParis = Place(
 );
 
 Future<AppModel> model({
-  http.Client? web,
+  FakeApple? web,
   FakeNative? native,
   String? country,
 }) async => AppModel(
   prefs: await SharedPreferences.getInstance(),
-  api: OpenMeteo(client: web ?? fakeWeb()),
+  api: WeatherService(native: web ?? FakeApple()),
   native: native ?? FakeNative(),
   countryCode: country,
+  clock: parisNow,
 );
 
 Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 20));
@@ -43,15 +42,33 @@ void main() {
     expect((s('DE').fahrenheit, s('DE').wind), (false, WindUnit.kmh));
   });
 
-  test('losing air quality does not lose the forecast', () async {
-    final m = await model(
-      web: fakeWeb(fail: (u) => u.host.startsWith('air-quality')),
+  test('rejects legacy forecasts without removing saved places', () async {
+    final body = jsonDecode(parisJson()) as Map<String, dynamic>
+      ..remove('source');
+    SharedPreferences.setMockInitialValues({
+      'places': jsonEncode([paris.toJson()]),
+      'forecast.${paris.id}': jsonEncode(
+        ForecastReply(body: body, fetchedAt: parisNow()).toJson(),
+      ),
+    });
+    final m = await model();
+    expect(m.selected!.id, paris.id);
+    expect(m.forecastOf(paris), isNull);
+    expect(m.prefs.containsKey('forecast.${paris.id}'), isFalse);
+  });
+
+  test('the last forecast hour expires even while offline', () async {
+    var time = parisNow();
+    final m = AppModel(
+      prefs: await SharedPreferences.getInstance(),
+      api: WeatherService(native: FakeApple()),
+      native: FakeNative(),
+      clock: () => time,
     );
     m.add(paris);
     await settle();
-    expect(m.forecastOf(paris), isNotNull);
-    expect(m.forecastOf(paris)!.aqi, isNull);
-    expect(m.hasFailed(paris), isFalse);
+    time = m.forecastOf(paris)!.hours.last.time.add(const Duration(hours: 1));
+    expect(m.forecastOf(paris), isNull);
   });
 
   test('cities, settings and forecasts survive a restart offline', () async {
@@ -61,7 +78,7 @@ void main() {
     first.updateSettings(first.settings.copyWith(fahrenheit: true));
     await settle();
 
-    final second = await model(web: fakeWeb(fail: (_) => true));
+    final second = await model(web: FakeApple(offline: () => true));
     expect(second.places.map((p) => p.name), ['Paris', 'Tokyo']);
     expect(second.selected!.name, 'Tokyo');
     expect(second.settings.fahrenheit, isTrue);
@@ -81,13 +98,11 @@ void main() {
   });
 
   test('sends a position no finer than about 1 km', () async {
-    final log = <Uri>[];
-    final m = await model(web: fakeWeb(log: log));
-    m.add(paris);
+    final web = FakeApple();
+    final m = await model(web: web);
+    m.add(const Place(id: 'city', name: 'Paris', lat: 48.85341, lon: 2.3488));
     await settle();
-    for (final uri in log) {
-      expect(uri.queryParameters['latitude'], '48.85');
-    }
+    expect(web.positions, [(48.85, 2.35)]);
   });
 
   test('location goes first and is never duplicated', () async {
@@ -102,7 +117,7 @@ void main() {
   test('moving offline drops old weather across restarts', () async {
     final native = FakeNative(place: hereInParis);
     var offline = false;
-    final web = fakeWeb(fail: (_) => offline);
+    final web = FakeApple(offline: () => offline);
     final m = await model(native: native, web: web);
     await m.locate();
     expect(m.forecastOf(hereInParis), isNotNull);
@@ -138,7 +153,7 @@ void main() {
     );
     final m = await model(
       native: native,
-      web: fakeWeb(fail: (_) => true),
+      web: FakeApple(offline: () => true),
     );
     await m.resume();
     expect(m.forecastOf(m.selected!), isNotNull);
@@ -164,7 +179,7 @@ void main() {
   test('several small moves are measured from the forecast location', () async {
     final native = FakeNative(place: hereInParis);
     var offline = false;
-    final web = fakeWeb(fail: (_) => offline);
+    final web = FakeApple(offline: () => offline);
     final m = await model(native: native, web: web);
     await m.locate();
     offline = true;
@@ -187,23 +202,22 @@ void main() {
   test('a late forecast cannot replace the new location’s result', () async {
     final native = FakeNative(place: hereInParis);
     final started = Completer<void>();
-    final old = Completer<http.Response>();
-    final web = MockClient((request) async {
-      if (request.url.host.startsWith('air-quality')) {
-        return http.Response('{}', 200);
-      }
-      if (request.url.queryParameters['latitude'] == '48.85') {
-        started.complete();
-        return old.future;
-      }
-      return http.Response('offline', 500);
-    });
+    final old = Completer<String>();
+    final web = FakeApple(
+      forecast: (lat, lon) async {
+        if (lat == 48.85) {
+          started.complete();
+          return old.future;
+        }
+        throw StateError('offline');
+      },
+    );
     final m = await model(native: native, web: web);
     final locating = m.locate();
     await started.future;
     native.place = here;
     await m.resume();
-    old.complete(http.Response.bytes(utf8.encode(parisJson()), 200));
+    old.complete(parisJson());
     await locating;
 
     expect(m.selected!.name, here.name);
@@ -230,11 +244,9 @@ void main() {
 
   test('a failed lookup does not refresh a removed location', () async {
     final native = FakeNative(place: here);
-    final requests = <Uri>[];
-    final m = await model(
-      native: native,
-      web: fakeWeb(log: requests),
-    );
+    final web = FakeApple();
+    final requests = web.positions;
+    final m = await model(native: native, web: web);
     await m.locate();
     requests.clear();
     native.place = null;
@@ -275,36 +287,26 @@ void main() {
     expect(native.synced.last!.name, 'Tokyo');
   });
 
-  test('Chinese names find the big city, in the reader\'s script', () async {
+  test('Chinese names deduplicate results, in the reader\'s script', () async {
     final m = AppModel(
       prefs: await SharedPreferences.getInstance(),
-      api: OpenMeteo(client: fakeWeb()),
+      api: WeatherService(native: FakeApple()),
       native: FakeNative(),
       language: 'zh',
       simplifiedChinese: true,
     );
     final found = await m.search('东京');
-    expect(found.map((p) => (p.name, p.country)), [('东京', '日本'), ('东京', '中国')]);
+    expect(found.map((p) => (p.name, p.country)), [('东京', '日本')]);
     expect((await m.search('Tokyo')).single.name, '东京');
   });
 
   test('search fails out loud only when nothing answered', () async {
-    final down = await model(web: fakeWeb(fail: (_) => true));
+    final down = await model(web: FakeApple(offline: () => true));
     expect(() => down.search('x'), throwsA(isA<WeatherException>()));
     expect(() => down.search('东京'), throwsA(isA<WeatherException>()));
     final half = await model(
-      web: fakeWeb(fail: (u) => u.queryParameters['name'] == '东京'),
+      web: FakeApple(failSearch: (query) => query == '东京'),
     );
     expect((await half.search('东京')).single.country, '日本');
-  });
-
-  test('unreadable search replies are reported as weather errors', () async {
-    for (final body in ['<html/>', '[]', '{"results":[{"id":1}]}']) {
-      final m = await model(
-        web: MockClient((_) async => http.Response(body, 200)),
-      );
-      await expectLater(m.search('Paris'), throwsA(isA<WeatherException>()));
-      await expectLater(m.search('东京'), throwsA(isA<WeatherException>()));
-    }
   });
 }

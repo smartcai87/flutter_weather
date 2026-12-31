@@ -13,4 +13,4 @@ Adaptation
 Flutter Weather redrew the orange curls, flower and ribbons, amber eyes, layered dress, book pouch and light shoes from the front view. The animation adds blinking, breathing, speech, raised arms, moving hair and fabric, and weather effects. The animation contains no original screenshot or brand marks. The app portrait, still pose and iOS widget images were exported from the animation.
 
 Permissions
-This unofficial fan adaptation is unaffiliated with Anthropic and has no endorsement from Anthropic. The respective owners retain their rights to the designs, illustrations and trademarks. The archive does not specify the terms for app distribution or commercial use of this illustration. Verify these permissions before release. The Dafeiyu licence does not cover this character.
+This unofficial fan adaptation is independent of Anthropic and has no endorsement from Anthropic. The respective owners retain their rights to the designs, illustrations and trademarks. The invitation to make fan works does not specify permission for app distribution or commercial use. Neither the project’s MIT code licence nor the Dafeiyu artwork licence covers this character.

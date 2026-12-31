@@ -20,6 +20,81 @@ class Native {
   Future<String?> weatherKit(double lat, double lon) =>
       _channel.invokeMethod<String>('weatherKit', {'lat': lat, 'lon': lon});
 
+  Place _city(Map<dynamic, dynamic> row) {
+    final lat = (row['lat'] as num).toDouble();
+    final lon = (row['lon'] as num).toDouble();
+    final name = (row['name'] as String).trim();
+    if (name.isEmpty) throw const FormatException('Missing city');
+    return Place(
+      id: 'apple:${lat.toStringAsFixed(4)},${lon.toStringAsFixed(4)}',
+      name: name,
+      region: row['region'] as String? ?? '',
+      country: row['country'] as String? ?? '',
+      lat: lat,
+      lon: lon,
+    );
+  }
+
+  // Apple's regional search may have no results outside the device's region.
+  static final _cities = rootBundle
+      .loadString('assets/cities.tsv')
+      .then(
+        (data) =>
+            data.trim().split('\n').map((line) => line.split('\t')).toList(),
+      );
+
+  Place _indexedCity(List<String> row, String language) => Place(
+    id: 'tz:${row[0]}',
+    name: row[language == 'zh' ? 2 : 1],
+    country: row[language == 'zh' ? 4 : 3],
+    lat: double.parse(row[5]),
+    lon: double.parse(row[6]),
+  );
+
+  Future<List<Place>> searchCities(String query, String language) async {
+    final key = query.trim().toLowerCase();
+    if (key.isEmpty) return [];
+    final matches = <Place>[];
+    for (final row in await _cities) {
+      if (row[1].toLowerCase().startsWith(key) || row[2].startsWith(key)) {
+        final city = _indexedCity(row, language);
+        if (row[1].toLowerCase() == key || row[2] == key) {
+          matches.insert(0, city);
+        } else {
+          matches.add(city);
+        }
+      }
+    }
+    try {
+      final rows = await _channel
+          .invokeListMethod<dynamic>('searchCities', {
+            'query': query,
+            'language': language,
+          })
+          .timeout(const Duration(seconds: 8));
+      final results = [for (final row in rows!) _city(row as Map)];
+      if (results.isNotEmpty) return results;
+    } catch (_) {
+      if (matches.isEmpty) rethrow;
+    }
+    return matches.take(12).toList();
+  }
+
+  Future<Place> cityName(Place place, String language) async {
+    if (place.id.startsWith('tz:')) {
+      final row = (await _cities).firstWhere(
+        (r) => r[0] == place.id.substring(3),
+      );
+      return _indexedCity(row, language);
+    }
+    final row = await _channel.invokeMapMethod<String, dynamic>('cityName', {
+      'lat': place.lat,
+      'lon': place.lon,
+      'language': language,
+    });
+    return _city(row!);
+  }
+
   /// Asks for permission if needed, then finds the device's town.
   Future<Place> locate(String language) async {
     try {

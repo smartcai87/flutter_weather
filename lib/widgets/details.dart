@@ -105,7 +105,6 @@ class Details extends StatelessWidget {
     final hour = forecast.at(now);
     final current = forecast.current;
     final day = forecast.today(now);
-    final aqi = forecast.aqi;
     final apart = moment.feels - moment.temp;
     final upNext = _nextSun(l, day);
 
@@ -142,11 +141,6 @@ class Details extends StatelessWidget {
         value: '${hour.uv.round()}',
         note: l.uvPeak('${day.uvMax.round()}'),
       ),
-      _Fact(
-        label: l.airQuality,
-        value: aqi == null ? '–' : '$aqi',
-        note: aqi == null ? l.unavailable : _aqi(l, aqi),
-      ),
       _Fact(label: upNext.$1, value: upNext.$2, note: upNext.$3),
     ];
     return Column(
@@ -181,15 +175,6 @@ class Details extends StatelessWidget {
     final next = fmt.clock(forecast.local(forecast.days[i].sunrise));
     return (l.sunrise, next, l.sunsetAt(set));
   }
-
-  static String _aqi(AppLocalizations l, int aqi) => switch (aqi) {
-    <= 50 => l.aqiGood,
-    <= 100 => l.aqiModerate,
-    <= 150 => l.aqiSensitive,
-    <= 200 => l.aqiUnhealthy,
-    <= 300 => l.aqiVeryUnhealthy,
-    _ => l.aqiHazardous,
-  };
 }
 
 class _Fact extends StatelessWidget {

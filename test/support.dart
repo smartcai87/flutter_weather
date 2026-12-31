@@ -6,10 +6,8 @@ import 'package:flutter_weather/models/forecast.dart';
 import 'package:flutter_weather/models/place.dart';
 import 'package:flutter_weather/services/native.dart';
 import 'package:flutter_weather/state/settings.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 
-/// A real Open-Meteo reply for Paris, saved so tests never need the network.
+/// A synthetic Paris forecast in the native bridge format.
 String parisJson() => File('test/fixtures/paris.json').readAsStringSync();
 
 DateTime parisNow() {
@@ -24,7 +22,6 @@ DateTime parisNow() {
 Forecast parisForecast() => Forecast.fromJson(
   jsonDecode(parisJson()) as Map<String, dynamic>,
   fetchedAt: parisNow(),
-  aqi: 45,
 );
 
 const paris = Place(
@@ -50,37 +47,48 @@ const here = Place(
   lon: 4.84,
 );
 
-/// Answers like Open-Meteo. [fail] breaks one host at a time.
-http.Client fakeWeb({bool Function(Uri)? fail, List<Uri>? log}) =>
-    MockClient((request) async {
-      log?.add(request.url);
-      if (fail?.call(request.url) ?? false) return http.Response('no', 500);
-      final body = switch (request.url.host) {
-        'api.open-meteo.com' => parisJson(),
-        'air-quality-api.open-meteo.com' => '{"current":{"us_aqi":45}}',
-        _ when request.url.queryParameters['name'] == '东京' =>
-          '{"results":[{"id":1,"name":"东京","country":"中国",'
-              '"latitude":32.2,"longitude":119.6}]}',
-        _
-            when const {
-              '東京',
-              'Tokyo',
-            }.contains(request.url.queryParameters['name']) =>
-          '{"results":[{"id":2,"name":"東京","country":"日本",'
-              '"population":9733276,"latitude":35.7,"longitude":139.7}]}',
-        _ =>
-          '{"results":[{"id":2988507,"name":"Paris","admin1":'
-              '"Île-de-France","country":"France","country_code":"FR",'
-              '"latitude":48.85341,"longitude":2.3488}]}',
-      };
-      return http.Response.bytes(utf8.encode(body), 200);
-    });
+class FakeApple extends Native {
+  FakeApple({this.offline, this.forecast, this.translate, this.failSearch});
+  final bool Function()? offline;
+  final Future<String> Function(double lat, double lon)? forecast;
+  final Future<Place> Function(Place, String)? translate;
+  final bool Function(String)? failSearch;
+  final positions = <(double, double)>[];
+  final languages = <String>[];
+
+  @override
+  Future<String> weatherKit(double lat, double lon) async {
+    positions.add((lat, lon));
+    if (offline?.call() ?? false) throw StateError('offline');
+    if (forecast != null) return forecast!(lat, lon);
+    return parisJson();
+  }
+
+  @override
+  Future<Place> cityName(Place place, String language) async {
+    if (offline?.call() ?? false) throw StateError('offline');
+    return translate == null ? place : await translate!(place, language);
+  }
+
+  @override
+  Future<List<Place>> searchCities(String query, String language) async {
+    languages.add(language);
+    if ((offline?.call() ?? false) || (failSearch?.call(query) ?? false)) {
+      throw StateError('offline');
+    }
+    return switch (query) {
+      '东京' || '東京' || 'Tokyo' => [tokyo.renamed('東京', '', '日本')],
+      _ => [paris],
+    };
+  }
+}
 
 class FakeNative extends Native {
   FakeNative({this.place});
 
   Place? place;
   final synced = <Place?>[];
+  final openedUrls = <String>[];
 
   @override
   Future<Place> locate(String language) async =>
@@ -100,7 +108,7 @@ class FakeNative extends Native {
       synced.add(place);
 
   @override
-  Future<void> openUrl(String url) async {}
+  Future<void> openUrl(String url) async => openedUrls.add(url);
 
   @override
   Future<void> openSettings() async {}

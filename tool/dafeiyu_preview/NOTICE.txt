@@ -41,4 +41,4 @@ Flutter Weather 将本版用于阿浪（Nori）的欢迎页和天气播报。选
 请随作品保留本声明和所附许可。YunYueSama 可授权的贡献另适用《大肥鱼项目署名许可 1.0》。素材范围说明中的相对链接指向下列原仓库版本。
 https://github.com/YunYueSama/codex-deepseek-pet/tree/7661c8b304c5400701f91da01b1a643a207331de
 
-本声明适用于角色美术和动画改编。网页使用的 Rive Web 运行时遵循其 MIT 许可。
+本声明适用于角色美术、动画改编及其导出图片。项目的 MIT 代码许可不涵盖这些素材。网页使用的 Rive Web 运行时遵循其 MIT 许可。

@@ -1,15 +1,15 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/foundation.dart'
+    show LicenseEntryWithLineBreaks, LicenseRegistry;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_weather/main.dart';
-import 'package:flutter_weather/services/open_meteo.dart';
+import 'package:flutter_weather/services/weather_service.dart';
 import 'package:flutter_weather/state/app_model.dart';
 import 'package:flutter_weather/state/settings.dart';
 import 'package:flutter_weather/widgets/presenter_rive.dart';
 import 'package:flutter_weather/widgets/stage.dart';
 import 'package:flutter_weather/widgets/time_strip.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support.dart';
@@ -19,7 +19,8 @@ void main() {
 
   Future<AppModel> open(
     WidgetTester tester, {
-    http.Client? web,
+    FakeApple? web,
+    DateTime Function() clock = parisNow,
     bool empty = false,
     Size size = const Size(402, 874),
     double textScale = 1,
@@ -32,15 +33,30 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     final model = AppModel(
       prefs: await SharedPreferences.getInstance(),
-      api: OpenMeteo(client: web ?? fakeWeb()),
+      api: WeatherService(native: web ?? FakeApple()),
       native: FakeNative(),
-      clock: parisNow,
+      clock: clock,
     );
     if (!empty) model.add(paris);
     await tester.pumpWidget(WeatherApp(model: model, locale: locale));
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pump(const Duration(seconds: 1));
     return model;
+  }
+
+  for (final (hours, symbol) in [
+    (0, CupertinoIcons.cloud_sun_fill),
+    (12, CupertinoIcons.cloud_moon_fill),
+  ]) {
+    testWidgets('city list uses the local sky at Paris +${hours}h', (
+      tester,
+    ) async {
+      await open(tester, clock: () => parisNow().add(Duration(hours: hours)));
+      await tester.tap(find.bySemanticsLabel('Cities').last);
+      await tester.pumpAndSettle();
+      final icon = tester.widget<Icon>(find.byIcon(symbol));
+      expect(icon.semanticLabel, 'Partly cloudy');
+    });
   }
 
   testWidgets('first launch offers location or search', (tester) async {
@@ -141,6 +157,101 @@ void main() {
     expect(find.bySemanticsLabel('城市'), findsWidgets);
   });
 
+  Future<void> tapSetting(WidgetTester tester, String label) async {
+    final button = find.text(label).hitTestable();
+    await tester.scrollUntilVisible(
+      button,
+      160,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(button);
+  }
+
+  for (final (language, settings, title, page) in [
+    ('zh', '设置', '隐私政策', 'privacy.html'),
+    ('en', 'Settings', 'Privacy Policy', 'privacy-en.html'),
+  ]) {
+    testWidgets('$title opens the matching policy before location access', (
+      tester,
+    ) async {
+      final model = await open(tester, empty: true, locale: Locale(language));
+      await tester.tap(find.bySemanticsLabel(settings).last);
+      await tester.pumpAndSettle();
+      await tapSetting(tester, title);
+      await tester.pumpAndSettle();
+      expect((model.native as FakeNative).openedUrls, [
+        'https://smartcai87.github.io/flutter_weather/$page',
+      ]);
+    });
+  }
+
+  for (final (language, settings, source, title) in [
+    ('en', 'Settings', 'View source on GitHub', 'Code licence · MIT'),
+    ('zh', '设置', '在 GitHub 查看源码', '代码许可 · MIT'),
+  ]) {
+    testWidgets('$title opens the bundled licence beside the repository link', (
+      tester,
+    ) async {
+      rootBundle.clear();
+      final model = await open(
+        tester,
+        empty: true,
+        locale: Locale(language),
+        size: const Size(320, 568),
+      );
+      await tester.tap(find.bySemanticsLabel(settings).last);
+      await tester.pumpAndSettle();
+      await tapSetting(tester, source);
+      await tester.pumpAndSettle();
+      expect((model.native as FakeNative).openedUrls, [
+        'https://github.com/smartcai87/flutter_weather',
+      ]);
+      await tapSetting(tester, title);
+      final licence = await tester.runAsync(
+        () => rootBundle.loadString('LICENSE'),
+      );
+      expect(licence, startsWith('MIT License'));
+      expect(licence, contains('Flutter Weather contributors'));
+      await tester.pumpAndSettle();
+      expect(find.text(licence!.trim()), findsOneWidget);
+    });
+  }
+
+  testWidgets(
+    'third-party licences group notices and keep the app licence separate',
+    (tester) async {
+      // The Flutter test binding starts with an empty registry.
+      addTearDown(LicenseRegistry.reset);
+      LicenseRegistry.addLicense(() async* {
+        yield const LicenseEntryWithLineBreaks([
+          'flutter_weather',
+        ], 'App licence');
+        yield const LicenseEntryWithLineBreaks(['example'], 'First notice');
+        yield const LicenseEntryWithLineBreaks([
+          'example',
+          'shared',
+        ], 'Second notice');
+      });
+      await open(tester, empty: true);
+      await tester.tap(find.bySemanticsLabel('Settings').last);
+      await tester.pumpAndSettle();
+      await tapSetting(tester, 'Third-party software licences');
+      await tester.pumpAndSettle();
+      expect(find.text('flutter_weather'), findsNothing);
+      expect(find.text('shared'), findsOneWidget);
+      await tester.tap(find.text('example'));
+      await tester.pumpAndSettle();
+      expect(find.text('First notice'), findsOneWidget);
+      expect(find.text('Second notice'), findsOneWidget);
+    },
+  );
+
   for (final (language, title, path, credit) in [
     (
       'en',
@@ -167,8 +278,7 @@ void main() {
         find.bySemanticsLabel(language == 'zh' ? '设置' : 'Settings').last,
       );
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text(title));
-      await tester.tap(find.text(title));
+      await tapSetting(tester, title);
       // Asset reads leave the fake clock. Await the same cached futures as
       // the sheet before advancing the route transition.
       final notice = await tester.runAsync(() async {
@@ -196,7 +306,7 @@ void main() {
     expect(find.text('Presented by Nori'), findsOneWidget);
     expect(find.textContaining(' now, '), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Weather data by Open-Meteo.com'),
+      find.text(' Weather'),
       300,
       scrollable: find
           .descendant(
@@ -249,7 +359,7 @@ void main() {
 
     final reopened = AppModel(
       prefs: await SharedPreferences.getInstance(),
-      api: OpenMeteo(client: fakeWeb()),
+      api: WeatherService(native: FakeApple()),
       native: FakeNative(),
       clock: parisNow,
     );
@@ -385,20 +495,18 @@ void main() {
   });
 
   testWidgets('says so when the weather cannot load', (tester) async {
-    await open(tester, web: fakeWeb(fail: (_) => true));
+    await open(tester, web: FakeApple(offline: () => true));
     expect(find.textContaining('No signal'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
   });
 
   testWidgets('a non-JSON forecast offers a working retry', (tester) async {
     var broken = true;
-    final web = fakeWeb();
     final model = await open(
       tester,
-      web: MockClient((request) async {
-        if (broken) return http.Response('<html/>', 200);
-        return web.get(request.url);
-      }),
+      web: FakeApple(
+        forecast: (_, _) async => broken ? '<html/>' : parisJson(),
+      ),
     );
     expect(model.hasFailed(paris), isTrue);
     expect(model.isLoading(paris), isFalse);
@@ -435,35 +543,28 @@ void main() {
     expect(model.places.single.name, 'Paris');
   });
 
-  testWidgets(
-    'a non-JSON city search stops loading and allows another search',
-    (tester) async {
-      final web = fakeWeb();
-      await open(
-        tester,
-        empty: true,
-        web: MockClient((request) async {
-          if (request.url.queryParameters['name'] == 'par') {
-            return http.Response('<html/>', 200);
-          }
-          return web.get(request.url);
-        }),
-      );
-      await tester.tap(find.text('Search for a city'));
-      await tester.pumpAndSettle();
-      final search = find.byType(CupertinoSearchTextField);
-      await tester.enterText(search, 'par');
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.pump();
-      expect(find.textContaining('Search needs a connection'), findsOneWidget);
-      expect(find.byType(CupertinoActivityIndicator), findsNothing);
+  testWidgets('a failed city search stops loading and allows another search', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      empty: true,
+      web: FakeApple(failSearch: (q) => q == 'par'),
+    );
+    await tester.tap(find.text('Search for a city'));
+    await tester.pumpAndSettle();
+    final search = find.byType(CupertinoSearchTextField);
+    await tester.enterText(search, 'par');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
+    expect(find.textContaining('Search needs a connection'), findsOneWidget);
+    expect(find.byType(CupertinoActivityIndicator), findsNothing);
 
-      await tester.enterText(search, 'Paris');
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.pumpAndSettle();
-      expect(find.text('Île-de-France, France'), findsOneWidget);
-    },
-  );
+    await tester.enterText(search, 'Paris');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.text('Île-de-France, France'), findsOneWidget);
+  });
 
   testWidgets('searches a word the input method leaves as typed', (
     tester,

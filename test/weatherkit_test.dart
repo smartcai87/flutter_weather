@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_weather/services/native.dart';
-import 'package:flutter_weather/services/open_meteo.dart';
+import 'package:flutter_weather/services/weather_service.dart';
 
 import 'support.dart';
 
@@ -33,35 +33,20 @@ void main() {
       body['hourly']['weather_code'][1] = 0;
       body['hourly']['precipitation_probability'][0] = 88;
       body['hourly']['precipitation_probability'][1] = 0;
-      final log = <Uri>[];
-      final api = OpenMeteo(
-        client: fakeWeb(log: log),
-        weatherKit: _WeatherKit(jsonEncode(body)),
-      );
+      final api = WeatherService(native: _WeatherKit(jsonEncode(body)));
       final result = await api.forecast(paris);
       final f = ForecastReply.fromJson(result.toJson()).forecast;
       expect(f.appleLegal, body['legal']);
       expect(f.hours.first.code, 61);
       expect(f.hours.first.precipChance, 88);
       expect(f.quarters, isEmpty);
-      expect(f.aqi, 45);
-      expect(log.single.host, 'air-quality-api.open-meteo.com');
     },
   );
 
   for (final payload in [null, '{}', 'invalid']) {
-    test(
-      'WeatherKit fallback for $payload preserves Open-Meteo semantics',
-      () async {
-        final api = OpenMeteo(
-          client: fakeWeb(),
-          weatherKit: _WeatherKit(payload),
-        );
-        final f = (await api.forecast(paris)).forecast;
-        expect(f.appleLegal, isNull);
-        expect(f.hours.first.code, parisForecast().hours.first.code);
-        expect(f.aqi, 45);
-      },
-    );
+    test('WeatherKit reports errors for $payload', () async {
+      final api = WeatherService(native: _WeatherKit(payload));
+      await expectLater(api.forecast(paris), throwsA(isA<WeatherException>()));
+    });
   }
 }

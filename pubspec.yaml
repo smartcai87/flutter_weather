@@ -13,7 +13,6 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  http: ^1.7.0
   intl: ^0.20.3
   rive: ^0.15.0
   shared_preferences: ^2.5.6
@@ -26,6 +25,8 @@ dev_dependencies:
 flutter:
   generate: true
   assets:
+    - LICENSE
+    - assets/cities.tsv
     - assets/dafeiyu.png
     - assets/dafeiyu_face.png
     - assets/paige.png
@@ -44,7 +45,3 @@ flutter:
     - tool/dafeiyu_preview/licenses/CC-BY-NC-SA-4.0.txt
     - tool/dafeiyu_preview/licenses/YunYueSama/LICENSE
     - tool/dafeiyu_preview/licenses/YunYueSama/ASSET_LICENSE.md
-  fonts:
-    - family: WeatherIcons
-      fonts:
-        - asset: fonts/WeatherIcons.ttf

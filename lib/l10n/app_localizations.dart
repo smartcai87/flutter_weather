@@ -558,54 +558,6 @@ abstract class AppLocalizations {
   /// **'Peaks at {value} today'**
   String uvPeak(String value);
 
-  /// No description provided for @airQuality.
-  ///
-  /// In en, this message translates to:
-  /// **'Air quality'**
-  String get airQuality;
-
-  /// No description provided for @aqiGood.
-  ///
-  /// In en, this message translates to:
-  /// **'Good'**
-  String get aqiGood;
-
-  /// No description provided for @aqiModerate.
-  ///
-  /// In en, this message translates to:
-  /// **'Moderate'**
-  String get aqiModerate;
-
-  /// No description provided for @aqiSensitive.
-  ///
-  /// In en, this message translates to:
-  /// **'Poor for sensitive groups'**
-  String get aqiSensitive;
-
-  /// No description provided for @aqiUnhealthy.
-  ///
-  /// In en, this message translates to:
-  /// **'Unhealthy'**
-  String get aqiUnhealthy;
-
-  /// No description provided for @aqiVeryUnhealthy.
-  ///
-  /// In en, this message translates to:
-  /// **'Very unhealthy'**
-  String get aqiVeryUnhealthy;
-
-  /// No description provided for @aqiHazardous.
-  ///
-  /// In en, this message translates to:
-  /// **'Hazardous'**
-  String get aqiHazardous;
-
-  /// No description provided for @unavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Not available here'**
-  String get unavailable;
-
   /// No description provided for @sunset.
   ///
   /// In en, this message translates to:
@@ -822,6 +774,54 @@ abstract class AppLocalizations {
   /// **'About'**
   String get about;
 
+  /// No description provided for @projectSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Flutter Weather is a free, open-source personal project with no profit motive, ads or in-app purchases.'**
+  String get projectSummary;
+
+  /// No description provided for @sourceCode.
+  ///
+  /// In en, this message translates to:
+  /// **'View source on GitHub'**
+  String get sourceCode;
+
+  /// No description provided for @codeLicence.
+  ///
+  /// In en, this message translates to:
+  /// **'Code licence · MIT'**
+  String get codeLicence;
+
+  /// No description provided for @licenceScope.
+  ///
+  /// In en, this message translates to:
+  /// **'The MIT licence covers original code the project has the right to license. You may modify, distribute and use that code commercially. Keep the copyright and permission notices. Third-party software and data have their own terms.'**
+  String get licenceScope;
+
+  /// No description provided for @licenceLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the licence file.'**
+  String get licenceLoadFailed;
+
+  /// No description provided for @packageLicences.
+  ///
+  /// In en, this message translates to:
+  /// **'Third-party software licences'**
+  String get packageLicences;
+
+  /// No description provided for @artworkHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Characters and artwork'**
+  String get artworkHeading;
+
+  /// No description provided for @artworkScope.
+  ///
+  /// In en, this message translates to:
+  /// **'The three presenters are unofficial fan adaptations. Their designs, animations, portraits and widget images are outside the MIT code licence. The respective owners retain their rights.'**
+  String get artworkScope;
+
   /// No description provided for @artworkCredits.
   ///
   /// In en, this message translates to:
@@ -840,35 +840,17 @@ abstract class AppLocalizations {
   /// **'GPT artwork and credits'**
   String get puffCredits;
 
-  /// No description provided for @weatherData.
-  ///
-  /// In en, this message translates to:
-  /// **'Weather data by Open-Meteo.com'**
-  String get weatherData;
-
-  /// No description provided for @dataLicence.
-  ///
-  /// In en, this message translates to:
-  /// **'Data licence: CC BY 4.0'**
-  String get dataLicence;
-
-  /// No description provided for @placeData.
-  ///
-  /// In en, this message translates to:
-  /// **'City names from GeoNames'**
-  String get placeData;
-
-  /// No description provided for @airData.
-  ///
-  /// In en, this message translates to:
-  /// **'Air quality from Copernicus'**
-  String get airData;
-
   /// No description provided for @privacy.
   ///
   /// In en, this message translates to:
-  /// **'No account, ads or tracking. Your position is rounded to about 1 km before it is used to fetch a forecast.'**
+  /// **'No account or tracking. You can search for a city without sharing your location. Forecast requests use coordinates rounded to two decimal places.'**
   String get privacy;
+
+  /// No description provided for @privacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get privacyPolicy;
 }
 
 class _AppLocalizationsDelegate

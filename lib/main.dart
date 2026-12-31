@@ -1,13 +1,10 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform;
 import 'package:rive/rive.dart' as rive;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'l10n/app_localizations.dart';
 import 'pages/home_page.dart';
-import 'services/native.dart';
-import 'services/open_meteo.dart';
+import 'services/weather_service.dart';
 import 'state/app_model.dart';
 import 'widgets/look.dart';
 
@@ -20,11 +17,7 @@ Future<void> main() async {
   }
   final model = AppModel(
     prefs: await SharedPreferences.getInstance(),
-    api: OpenMeteo(
-      weatherKit: defaultTargetPlatform == TargetPlatform.iOS
-          ? const Native()
-          : null,
-    ),
+    api: const WeatherService(),
     countryCode: WidgetsBinding.instance.platformDispatcher.locale.countryCode,
   );
   runApp(WeatherApp(model: model));

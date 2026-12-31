@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_weather/main.dart';
-import 'package:flutter_weather/services/open_meteo.dart';
+import 'package:flutter_weather/services/weather_service.dart';
 import 'package:flutter_weather/state/app_model.dart';
 import 'package:flutter_weather/widgets/time_strip.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,7 +16,7 @@ void main() {
     addTearDown(tester.view.reset);
     final model = AppModel(
       prefs: await SharedPreferences.getInstance(),
-      api: OpenMeteo(client: fakeWeb()),
+      api: WeatherService(native: FakeApple()),
       native: FakeNative(place: here),
       clock: parisNow,
     );

@@ -103,7 +103,6 @@ class Forecast {
     required this.hours,
     required this.days,
     required this.quarters,
-    this.aqi,
   });
 
   final Duration utcOffset;
@@ -116,7 +115,6 @@ class Forecast {
   final List<Moment> hours;
   final List<Day> days;
   final List<Quarter> quarters;
-  final int? aqi;
 
   /// The place's own wall clock, carried in a UTC [DateTime] so the phone's
   /// time zone can never leak into what is shown.
@@ -223,21 +221,15 @@ class Forecast {
   factory Forecast.fromJson(
     Map<String, dynamic> json, {
     required DateTime fetchedAt,
-    int? aqi,
   }) {
+    if (json['source'] != 'weatherkit') {
+      throw const FormatException('Unknown forecast source');
+    }
     final hourly = _Table(json['hourly'] as Map<String, dynamic>);
     final daily = _Table(json['daily'] as Map<String, dynamic>);
     final current = json['current'] as Map<String, dynamic>;
     final quarters = json['minutely_15'] as Map<String, dynamic>?;
     double now(String key) => (current[key] as num?)?.toDouble() ?? 0;
-
-    // Open-Meteo stamps rain with the end of the hour it fell in. Here an hour
-    // is what happens from its time on, so these columns are read one row down.
-    final apple = json['source'] == 'weatherkit';
-    double? ahead(String key, int i) => apple
-        ? hourly.get(key, i)
-        : (i + 1 < hourly.length ? hourly.get(key, i + 1) : null) ??
-              hourly.get(key, i);
 
     final hours = [
       for (var i = 0; i < hourly.length; i++)
@@ -249,9 +241,9 @@ class Forecast {
             feels:
                 hourly.get('apparent_temperature', i) ??
                 hourly.get('temperature_2m', i)!,
-            code: ahead('weather_code', i)?.toInt() ?? 0,
-            precipChance: ahead('precipitation_probability', i) ?? 0,
-            precip: ahead('precipitation', i) ?? 0,
+            code: hourly.get('weather_code', i)?.toInt() ?? 0,
+            precipChance: hourly.get('precipitation_probability', i) ?? 0,
+            precip: hourly.get('precipitation', i) ?? 0,
             wind: hourly.get('wind_speed_10m', i) ?? 0,
             uv: hourly.get('uv_index', i) ?? 0,
             visibility: hourly.get('visibility', i),
@@ -281,8 +273,8 @@ class Forecast {
     return Forecast(
       utcOffset: Duration(seconds: (json['utc_offset_seconds'] as num).toInt()),
       fetchedAt: fetchedAt,
-      appleLegal: apple ? json['legal'] as String : null,
-      appleMark: apple ? json['mark'] as String : null,
+      appleLegal: json['legal'] as String,
+      appleMark: json['mark'] as String,
       current: Current(
         moment: Moment(
           time: _instant(current['time'] as num),
@@ -309,7 +301,6 @@ class Forecast {
               ((quarters['precipitation'] as List)[i] as num?)?.toDouble() ?? 0,
             ),
       ],
-      aqi: aqi,
     );
   }
 }
@@ -317,7 +308,6 @@ class Forecast {
 DateTime _instant(num seconds) =>
     DateTime.fromMillisecondsSinceEpoch(seconds.toInt() * 1000, isUtc: true);
 
-/// Open-Meteo sends columns; this reads them by row.
 class _Table {
   _Table(this._columns);
 

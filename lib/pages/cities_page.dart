@@ -4,7 +4,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/place.dart';
-import '../services/open_meteo.dart';
+import '../services/weather_service.dart';
 import '../state/app_model.dart';
 import '../utils/conditions.dart';
 import '../utils/fmt.dart';
@@ -292,9 +292,7 @@ class _CityRow extends StatelessWidget {
     final now = model.now();
     final moment = forecast?.now(now);
     final name = place.name.isEmpty ? l.myLocation : place.name;
-    final sky = forecast == null
-        ? const SkyState()
-        : SkyState.of(forecast, moment!);
+    final night = forecast != null && SkyState.sunAt(forecast, now).$1 < 0;
     final where = [
       if (forecast != null) fmt.clock(forecast.local(now)),
       if (place.isHere && place.name.isNotEmpty)
@@ -350,8 +348,7 @@ class _CityRow extends StatelessWidget {
                     SizedBox(
                       width: 32,
                       child: Icon(
-                        Condition.of(moment.code)
-                            .icon(night: sky.sunHeight < 0),
+                        Condition.of(moment.code).icon(night: night),
                         color: Look.of(model.settings.presenter).tint,
                         size: 19,
                         semanticLabel: Condition.of(moment.code).label(l),

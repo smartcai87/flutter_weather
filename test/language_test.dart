@@ -4,12 +4,11 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_weather/models/place.dart';
 import 'package:flutter_weather/services/native.dart';
-import 'package:flutter_weather/services/open_meteo.dart';
+import 'package:flutter_weather/services/weather_service.dart';
 import 'package:flutter_weather/state/app_model.dart';
 import 'package:flutter_weather/state/settings.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support.dart';
@@ -22,9 +21,10 @@ void main() {
     prefs = await SharedPreferences.getInstance();
   });
 
-  AppModel open({http.Client? web, FakeNative? native}) => AppModel(
+  AppModel open({FakeApple? web, FakeNative? native}) => AppModel(
     prefs: prefs,
-    api: OpenMeteo(client: web ?? fakeWeb()),
+    clock: parisNow,
+    api: WeatherService(native: web ?? FakeApple()),
     native: native ?? FakeNative(),
   );
 
@@ -52,34 +52,31 @@ void main() {
   });
 
   test('search uses the current language for both Chinese scripts', () async {
-    final log = <Uri>[];
-    final model = open(web: fakeWeb(log: log));
+    final web = FakeApple();
+    final model = open(web: web);
     model.updateSettings(model.settings.copyWith(language: AppLanguage.zh));
     await model.search('东京');
-    expect(log.map((u) => u.queryParameters['language']), ['zh', 'zh']);
+    expect(web.languages, ['zh', 'zh']);
     model.updateSettings(model.settings.copyWith(language: AppLanguage.en));
     await model.search('Tokyo');
-    expect(log.last.queryParameters['language'], 'en');
+    expect(web.languages.last, 'en');
   });
 
-  http.Response translation() => http.Response.bytes(
-    utf8.encode('{"id":2988507,"name":"巴黎","admin1":"法兰西岛","country":"法国"}'),
-    200,
-  );
+  Place translation() => paris.renamed('巴黎', '法兰西岛', '法国');
 
   test(
     'changing languages keeps city identity, forecasts and both offline names',
     () async {
-      final web = fakeWeb();
       final native = FakeNative();
-      final lookups = <Uri>[];
+      final lookups = <(Place, String)>[];
       final model = open(
         native: native,
-        web: MockClient((request) async {
-          if (request.url.path != '/v1/get') return web.get(request.url);
-          lookups.add(request.url);
-          return translation();
-        }),
+        web: FakeApple(
+          translate: (place, language) async {
+            lookups.add((place, language));
+            return translation();
+          },
+        ),
       );
       model.add(paris);
       await Future<void>.delayed(Duration.zero);
@@ -87,17 +84,14 @@ void main() {
       expect(weather, isNotNull);
       model.updateSettings(model.settings.copyWith(language: AppLanguage.zh));
       await Future<void>.delayed(Duration.zero);
-      expect(lookups.single.queryParameters, {
-        'id': paris.id,
-        'language': 'zh',
-      });
+      expect(lookups.single, (paris, 'zh'));
       expect(model.selected!.name, '巴黎');
       expect(model.selected!.country, '法国');
       expect(model.selected!.lat, paris.lat);
       expect(native.synced.last!.name, '巴黎');
       expect(model.forecastOf(model.selected!), same(weather));
 
-      final offline = open(web: fakeWeb(fail: (_) => true));
+      final offline = open(web: FakeApple(offline: () => true));
       expect(offline.selected!.name, '巴黎');
       offline.updateSettings(
         offline.settings.copyWith(language: AppLanguage.en),
@@ -113,15 +107,15 @@ void main() {
   );
 
   test('a delayed translation cannot override a later selection or restore a deleted city', () async {
-    final web = fakeWeb();
-    final pending = <Completer<http.Response>>[];
+    final pending = <Completer<Place>>[];
     final model = open(
-      web: MockClient((request) {
-        if (request.url.path != '/v1/get') return web.get(request.url);
-        final reply = Completer<http.Response>();
-        pending.add(reply);
-        return reply.future;
-      }),
+      web: FakeApple(
+        translate: (_, _) {
+          final reply = Completer<Place>();
+          pending.add(reply);
+          return reply.future;
+        },
+      ),
     );
     model.add(paris);
     model.updateSettings(model.settings.copyWith(language: AppLanguage.zh));
@@ -142,13 +136,50 @@ void main() {
   test(
     'a failed city translation leaves the last name and weather available',
     () async {
-      final model = open(web: fakeWeb(fail: (uri) => uri.path == '/v1/get'));
+      final model = open(
+        web: FakeApple(translate: (_, _) async => throw StateError('offline')),
+      );
       model.add(paris);
       model.updateSettings(model.settings.copyWith(language: AppLanguage.zh));
       await Future<void>.delayed(Duration.zero);
       expect(model.selected!.name, 'Paris');
       expect(model.forecastOf(paris), isNotNull);
       expect(model.hasFailed(paris), isFalse);
+    },
+  );
+
+  test(
+    'regional search gaps use bilingual cities without another service',
+    () async {
+      const channel = MethodChannel('flutter_weather/native');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method != 'searchCities' ||
+            call.arguments['query'] == 'London') {
+          throw PlatformException(code: 'offline');
+        }
+        if (call.arguments['query'] == '上海') {
+          return [
+            {'lat': 31.23, 'lon': 121.47, 'name': '上海市'},
+          ];
+        }
+        return [];
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      const api = WeatherService();
+      expect((await api.search('上海', 'zh')).single.name, '上海市');
+      final city = (await api.search('东京', 'zh')).first;
+      expect(city.name, '东京');
+      expect(city.lat, closeTo(35.65, .1));
+      final english = await api.localize(city, 'en');
+      expect(
+        (english.id, english.lat, english.name),
+        (city.id, city.lat, 'Tokyo'),
+      );
+      expect((await api.search('London', 'zh')).first.name, '伦敦');
+      expect((await api.search('PARIS', 'en')).first.country, 'France');
+      expect(await api.search('zzzzzzz', 'en'), isEmpty);
     },
   );
 

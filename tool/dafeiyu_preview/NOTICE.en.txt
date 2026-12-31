@@ -39,4 +39,4 @@ This is an unofficial fan work. Credits imply no endorsement or sponsorship by t
 Keep this notice and the attached original licences with the work. The Dafeiyu Project Attribution Licence 1.0 also applies to contributions that YunYueSama can license. Relative links in the asset notes refer to this revision of the original repository.
 https://github.com/YunYueSama/codex-deepseek-pet/tree/7661c8b304c5400701f91da01b1a643a207331de
 
-This notice covers the character art and animation adaptation. The web preview uses the Rive Web runtime under its MIT licence.
+This notice covers the character art, animation adaptation and exported images. These assets are outside the project’s MIT code licence. The web preview uses the Rive Web runtime under its MIT licence.

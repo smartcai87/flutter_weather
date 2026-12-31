@@ -2,8 +2,7 @@ import CoreLocation
 import Foundation
 import WeatherKit
 
-/// Both targets consume the same metric columns. WeatherKit hours start at
-/// their timestamp, unlike Open-Meteo's end-stamped precipitation columns.
+/// Both targets consume the same metric columns, with start-stamped hours.
 enum AppleForecast {
   static func fetch(lat: Double, lon: Double) async throws -> Data {
     let service = WeatherService.shared

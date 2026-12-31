@@ -7,7 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/forecast.dart';
 import '../models/place.dart';
 import '../services/native.dart';
-import '../services/open_meteo.dart';
+import '../services/weather_service.dart';
 import 'settings.dart';
 
 /// Everything the app remembers, and the only thing that changes it.
@@ -29,7 +29,7 @@ class AppModel extends ChangeNotifier {
   static const _freshFor = Duration(minutes: 15);
 
   final SharedPreferences prefs;
-  final OpenMeteo api;
+  final WeatherService api;
   final Native native;
   String _systemLanguage;
   final bool simplifiedChinese;
@@ -59,7 +59,16 @@ class AppModel extends ChangeNotifier {
   int get index => _index;
   Place? get selected => _places.isEmpty ? null : _places[_index];
 
-  Forecast? forecastOf(Place place) => _replies[place.id]?.forecast;
+  Forecast? forecastOf(Place place) {
+    final forecast = _replies[place.id]?.forecast;
+    if (forecast == null) return null;
+    final time = now();
+    return !time.isBefore(forecast.hours.first.time) &&
+            time.difference(forecast.hours.last.time) < const Duration(hours: 1)
+        ? forecast
+        : null;
+  }
+
   bool isLoading(Place place) => _loading.containsKey(place.id);
   bool hasFailed(Place place) => _failed.contains(place.id);
 
@@ -106,6 +115,14 @@ class AppModel extends ChangeNotifier {
           _forecastOrigin = origin;
         }
         _replies[place.id] = reply;
+        final clean = reply.toJson();
+        if (place.isHere) {
+          clean['lat'] = _forecastOrigin!.lat;
+          clean['lon'] = _forecastOrigin!.lon;
+        }
+        if (json.keys.any((key) => !clean.containsKey(key))) {
+          unawaited(prefs.setString('forecast.${place.id}', jsonEncode(clean)));
+        }
       } catch (_) {
         prefs.remove('forecast.${place.id}');
       }
@@ -225,7 +242,11 @@ class AppModel extends ChangeNotifier {
         place.country,
       );
     }
-    _rememberName(place, language);
+    _rememberName(_places[at], language);
+    if (place.id.startsWith('apple:')) {
+      // MapKit uses the device language, which may differ from the app's.
+      unawaited(_lookupName(_places[at], language));
+    }
     _index = at;
     _savePlaces();
     notifyListeners();
@@ -305,7 +326,9 @@ class AppModel extends ChangeNotifier {
     if (_disposed || place == null) return;
     final cached = _replies[place.id];
     final fresh =
-        cached != null && now().difference(cached.fetchedAt) < _freshFor;
+        cached != null &&
+        forecastOf(place) != null &&
+        now().difference(cached.fetchedAt) < _freshFor;
     if ((fresh && !force) || isLoading(place)) return;
     // A removed or relocated place can have another request under the same id.
     final request = _Position.of(place);
@@ -344,7 +367,6 @@ class AppModel extends ChangeNotifier {
   }
 
   Future<List<Place>> _normalizeNames(List<Place> places, String code) async {
-    // The names come in whichever script their contributor used.
     if (code != 'zh' || places.isEmpty) return places;
     if (!simplifiedChinese && settings.language == AppLanguage.system) {
       return places;
@@ -371,11 +393,7 @@ class AppModel extends ChangeNotifier {
     final found = {for (final p in replies.expand((r) => r)) p.id: p};
     if (found.isEmpty && error != null) throw error!;
 
-    // Two rankings can't be interleaved, but size settles it: 东京 the
-    // village in Jiangsu should not come before Tokyo.
-    final places = found.values.toList();
-    mergeSort(places, compare: (a, b) => b.population.compareTo(a.population));
-    return places;
+    return found.values.toList();
   }
 
   static final _han = RegExp(r'\p{Script=Han}', unicode: true);

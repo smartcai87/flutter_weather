@@ -470,30 +470,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get airQuality => '空气质量';
-
-  @override
-  String get aqiGood => '优';
-
-  @override
-  String get aqiModerate => '良';
-
-  @override
-  String get aqiSensitive => '敏感人群不适';
-
-  @override
-  String get aqiUnhealthy => '不健康';
-
-  @override
-  String get aqiVeryUnhealthy => '很不健康';
-
-  @override
-  String get aqiHazardous => '有害';
-
-  @override
-  String get unavailable => '此地暂无数据';
-
-  @override
   String get sunset => '日落';
 
   @override
@@ -612,6 +588,32 @@ class AppLocalizationsZh extends AppLocalizations {
   String get about => '关于';
 
   @override
+  String get projectSummary => 'Flutter 天气是个人开发的免费开源项目，不以盈利为目的，无广告和内购。';
+
+  @override
+  String get sourceCode => '在 GitHub 查看源码';
+
+  @override
+  String get codeLicence => '代码许可 · MIT';
+
+  @override
+  String get licenceScope =>
+      '本项目有权授权的原创代码采用 MIT 许可，允许修改、分发和商用。请保留版权及许可声明。第三方软件与数据遵循各自条款。';
+
+  @override
+  String get licenceLoadFailed => '无法读取许可文件。';
+
+  @override
+  String get packageLicences => '第三方软件许可';
+
+  @override
+  String get artworkHeading => '角色与美术';
+
+  @override
+  String get artworkScope =>
+      '三位播报员均为非官方同人改编。角色设计、动画、头像和小组件图片不在代码的 MIT 许可范围内。相关权利归各自权利人所有。';
+
+  @override
   String get artworkCredits => '大肥鱼 · 署名与许可';
 
   @override
@@ -621,17 +623,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get puffCredits => 'GPT 娘 · 署名与说明';
 
   @override
-  String get weatherData => '天气数据来自 Open-Meteo.com';
+  String get privacy => '无需账号，不追踪用户。不开启定位也能搜索城市。查询天气时，经纬度会四舍五入到小数点后两位。';
 
   @override
-  String get dataLicence => '数据许可：CC BY 4.0';
-
-  @override
-  String get placeData => '城市名称来自 GeoNames';
-
-  @override
-  String get airData => '空气质量来自 Copernicus';
-
-  @override
-  String get privacy => '没有账号、广告和追踪。获取天气前，你的位置会先模糊到约 1 公里。';
+  String get privacyPolicy => '隐私政策';
 }

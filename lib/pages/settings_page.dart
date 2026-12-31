@@ -1,6 +1,10 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform;
+    show
+        LicenseEntryWithLineBreaks,
+        LicenseRegistry,
+        TargetPlatform,
+        defaultTargetPlatform;
 import 'package:flutter/services.dart';
 
 import '../l10n/app_localizations.dart';
@@ -19,6 +23,7 @@ class SettingsPage extends StatelessWidget {
 
   final AppModel model;
   final ScrollController controller;
+  static const _site = 'https://smartcai87.github.io/flutter_weather';
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -106,34 +111,121 @@ class SettingsPage extends StatelessWidget {
             const SizedBox(height: 12),
             Text(l.about, style: Ink.label),
             const SizedBox(height: 8),
-            Text(l.privacy, style: Ink.body),
+            Text(l.projectSummary, style: Ink.body),
             const SizedBox(height: 8),
-            for (final who in Presenter.values.where(
-              (p) => p != Presenter.none,
-            ))
-              Align(
-                alignment: Alignment.centerLeft,
-                child: CupertinoButton(
-                  padding: EdgeInsets.zero,
-                  onPressed: () => _showCredits(context, desk, who),
-                  child: Text(_creditsTitle(l, who)),
+            Text(l.privacy, style: Ink.body),
+            _link(
+              l.privacyPolicy,
+              l.localeName.startsWith('zh')
+                  ? '$_site/privacy.html'
+                  : '$_site/privacy-en.html',
+            ),
+            _link(
+              l.sourceCode,
+              'https://github.com/smartcai87/flutter_weather',
+            ),
+            _action(l.codeLicence, () => _showCodeLicence(context, desk)),
+            _action(l.packageLicences, () => _showPackages(context, desk)),
+            const SizedBox(height: 18),
+            Text(l.artworkHeading, style: Ink.label),
+            const SizedBox(height: 8),
+            Text(l.artworkScope, style: Ink.body),
+            for (final who in Presenter.values)
+              if (who != Presenter.none)
+                _action(
+                  _creditsTitle(l, who),
+                  () => _showCredits(context, desk, who),
                 ),
-              ),
             if (defaultTargetPlatform == TargetPlatform.iOS)
               _link(
                 ' Weather',
                 'https://weatherkit.apple.com/legal-attribution.html',
               ),
-            _link(l.weatherData, 'https://open-meteo.com/'),
-            _link(l.placeData, 'https://www.geonames.org/'),
-            _link(l.airData, 'https://atmosphere.copernicus.eu/'),
-            _link(
-              l.dataLicence,
-              'https://creativecommons.org/licenses/by/4.0/',
-            ),
           ],
         ),
       ),
+    );
+  }
+
+  static const _documentStyle = TextStyle(
+    color: Ink.strong,
+    fontSize: 15,
+    height: 1.4,
+  );
+
+  void _showCodeLicence(BuildContext context, Color desk) {
+    _showDocuments(
+      context,
+      desk,
+      title: (l) => l.codeLicence,
+      load: rootBundle.loadString('LICENSE'),
+      content: (l, scroll, licence) => ListView(
+        controller: scroll,
+        padding: const EdgeInsets.all(20),
+        children: [
+          Text(l.licenceScope, style: Ink.body),
+          const SizedBox(height: 18),
+          const Hairline(),
+          const SizedBox(height: 18),
+          Text(licence.trim(), style: _documentStyle),
+        ],
+      ),
+    );
+  }
+
+  // Flutter includes the app's own LICENSE in the registry too. It has a
+  // separate entry above, so show only dependency notices here.
+  Future<Map<String, List<String>>> _packageNotices() async {
+    final packages = <String, List<String>>{};
+    await for (final entry in LicenseRegistry.licenses) {
+      final text = entry is LicenseEntryWithLineBreaks
+          ? entry.text
+          : entry.paragraphs.map((p) => p.text).join('\n\n');
+      for (final name in entry.packages) {
+        if (name != 'flutter_weather') {
+          (packages[name] ??= []).add(text.trim());
+        }
+      }
+    }
+    return packages;
+  }
+
+  void _showPackages(BuildContext context, Color desk) {
+    _showDocuments(
+      context,
+      desk,
+      title: (l) => l.packageLicences,
+      load: _packageNotices(),
+      content: (l, scroll, packages) {
+        final names = packages.keys.toList()..sort();
+        return ListView.builder(
+          controller: scroll,
+          padding: const EdgeInsets.all(20),
+          itemCount: names.length,
+          itemBuilder: (context, index) {
+            final name = names[index];
+            return _action(
+              name,
+              () => _showDocuments(
+                context,
+                desk,
+                title: (_) => name,
+                load: Future.value(packages[name]!),
+                content: (_, controller, texts) => ListView.separated(
+                  controller: controller,
+                  padding: const EdgeInsets.all(20),
+                  itemCount: texts.length,
+                  separatorBuilder: (_, _) => const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 18),
+                    child: Hairline(),
+                  ),
+                  itemBuilder: (_, i) => Text(texts[i], style: _documentStyle),
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 
@@ -144,11 +236,7 @@ class SettingsPage extends StatelessWidget {
     Presenter.none => throw ArgumentError.value(who),
   };
 
-  Future<void> _showCredits(
-    BuildContext context,
-    Color desk,
-    Presenter who,
-  ) async {
+  void _showCredits(BuildContext context, Color desk, Presenter who) {
     final path = switch (who) {
       Presenter.nori => 'tool/dafeiyu_preview',
       Presenter.paige => 'tool/paige_rive',
@@ -166,21 +254,54 @@ class SettingsPage extends StatelessWidget {
         '$path/licenses/CC-BY-NC-SA-4.0.txt',
       ],
     ];
-    final documents = await Future.wait(paths.map(rootBundle.loadString));
-    if (!context.mounted) return;
-    await showCupertinoSheet<void>(
+    _showDocuments(
+      context,
+      desk,
+      title: (l) => _creditsTitle(l, who),
+      load: Future.wait(paths.map(rootBundle.loadString)),
+      content: (l, scroll, documents) => ListView(
+        controller: scroll,
+        padding: const EdgeInsets.all(20),
+        children: [
+          Center(child: PresenterFace(who, size: 76)),
+          const SizedBox(height: 18),
+          Text(
+            documents[l.localeName == 'zh' ? 0 : 1].trim(),
+            style: _documentStyle,
+          ),
+          if (who == Presenter.nori) ...[
+            const SizedBox(height: 24),
+            Text(l.originalLicences, style: Ink.title),
+            for (final document in documents.skip(2)) ...[
+              const SizedBox(height: 18),
+              const Hairline(),
+              const SizedBox(height: 18),
+              Text(document.trim(), style: _documentStyle),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+
+  void _showDocuments<T extends Object>(
+    BuildContext context,
+    Color desk, {
+    required String Function(AppLocalizations) title,
+    required Future<T> load,
+    required Widget Function(AppLocalizations, ScrollController, T) content,
+  }) {
+    showCupertinoSheet<void>(
       context: context,
       scrollableBuilder: (context, scroll) {
         final l = AppLocalizations.of(context);
-        final notice = documents[l.localeName == 'zh' ? 0 : 1];
-        final style = Ink.body.copyWith(fontSize: 15);
         return CupertinoPageScaffold(
           backgroundColor: desk,
           navigationBar: CupertinoNavigationBar(
             automaticallyImplyLeading: false,
             backgroundColor: desk,
             middle: Text(
-              _creditsTitle(l, who),
+              title(l),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -191,24 +312,19 @@ class SettingsPage extends StatelessWidget {
             ),
           ),
           child: SafeArea(
-            child: ListView(
-              controller: scroll,
-              padding: const EdgeInsets.all(20),
-              children: [
-                Center(child: PresenterFace(who, size: 76)),
-                const SizedBox(height: 18),
-                Text(notice.trim(), style: style),
-                if (who == Presenter.nori) ...[
-                  const SizedBox(height: 24),
-                  Text(l.originalLicences, style: Ink.title),
-                  for (final document in documents.skip(2)) ...[
-                    const SizedBox(height: 18),
-                    const Hairline(),
-                    const SizedBox(height: 18),
-                    Text(document.trim(), style: style),
-                  ],
-                ],
-              ],
+            child: FutureBuilder<T>(
+              future: load,
+              builder: (_, snapshot) {
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Text(l.licenceLoadFailed, style: Ink.body),
+                  );
+                }
+                if (snapshot.data case final data?) {
+                  return content(l, scroll, data);
+                }
+                return const Center(child: CupertinoActivityIndicator());
+              },
             ),
           ),
         );
@@ -216,12 +332,15 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
-  Widget _link(String text, String url) => Align(
+  Widget _link(String text, String url) =>
+      _action(text, () => model.native.openUrl(url));
+
+  Widget _action(String text, VoidCallback onPressed) => Align(
     alignment: Alignment.centerLeft,
     child: CupertinoButton(
       padding: EdgeInsets.zero,
       minimumSize: const Size(44, 44),
-      onPressed: () => model.native.openUrl(url),
+      onPressed: onPressed,
       child: Text(text),
     ),
   );

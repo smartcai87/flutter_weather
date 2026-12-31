@@ -7,7 +7,6 @@ class Place {
     required this.lon,
     this.region = '',
     this.country = '',
-    this.population = 0,
   });
 
   static const hereId = 'here';
@@ -19,9 +18,6 @@ class Place {
   final double lat;
   final double lon;
 
-  /// Only known for search results, to rank them. Not saved.
-  final int population;
-
   bool get isHere => id == hereId;
 
   Place renamed(String name, String region, String country) => Place(
@@ -31,7 +27,6 @@ class Place {
     country: country,
     lat: lat,
     lon: lon,
-    population: population,
   );
 
   /// "Bavaria, Germany": what tells two Springfields apart.

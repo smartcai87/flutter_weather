@@ -452,21 +452,6 @@ class _CityViewState extends State<CityView> {
                     const Text(' Weather', style: Ink.label),
               ),
             ),
-          if (forecast.appleLegal == null || forecast.aqi != null)
-            CupertinoButton(
-              minimumSize: const Size(44, 44),
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              onPressed: () => _model.native.openUrl('https://open-meteo.com/'),
-              child: Text(
-                forecast.appleLegal == null
-                    ? l.weatherData
-                    : 'AQI · Open-Meteo.com',
-                style: Ink.label.copyWith(
-                  decoration: TextDecoration.underline,
-                  decorationColor: Ink.soft,
-                ),
-              ),
-            ),
         ],
       ),
     );

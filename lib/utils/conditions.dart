@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons, IconData;
 
 import '../l10n/app_localizations.dart';
 
@@ -49,31 +49,19 @@ enum Condition {
     thunder => l.thunder,
   };
 
-  /// Glyphs from the Weather Icons font the app has always used.
+  /// Matches the widget's SF Symbols in Sky.symbol.
   IconData icon({bool night = false}) => switch (this) {
-    clear => night ? _moon : _sun,
-    partlyCloudy => night ? _moonCloud : _sunCloud,
-    cloudy => _cloud,
-    fog => _fog,
-    drizzle => _sprinkle,
-    rain => _rain,
-    heavyRain => _rainWind,
-    freezingRain => _sleet,
-    snow || heavySnow => _snow,
-    thunder => _storm,
+    clear =>
+      night ? CupertinoIcons.moon_stars_fill : CupertinoIcons.sun_max_fill,
+    partlyCloudy =>
+      night ? CupertinoIcons.cloud_moon_fill : CupertinoIcons.cloud_sun_fill,
+    cloudy => CupertinoIcons.cloud_fill,
+    fog => CupertinoIcons.cloud_fog_fill,
+    drizzle => CupertinoIcons.cloud_drizzle_fill,
+    rain => CupertinoIcons.cloud_rain_fill,
+    heavyRain => CupertinoIcons.cloud_heavyrain_fill,
+    freezingRain => CupertinoIcons.cloud_sleet_fill,
+    snow || heavySnow => CupertinoIcons.cloud_snow_fill,
+    thunder => CupertinoIcons.cloud_bolt_rain_fill,
   };
 }
-
-const _font = 'WeatherIcons';
-const _sun = IconData(0xf00d, fontFamily: _font);
-const _moon = IconData(0xf02e, fontFamily: _font);
-const _sunCloud = IconData(0xf002, fontFamily: _font);
-const _moonCloud = IconData(0xf031, fontFamily: _font);
-const _cloud = IconData(0xf013, fontFamily: _font);
-const _fog = IconData(0xf014, fontFamily: _font);
-const _sprinkle = IconData(0xf01c, fontFamily: _font);
-const _rain = IconData(0xf019, fontFamily: _font);
-const _rainWind = IconData(0xf018, fontFamily: _font);
-const _sleet = IconData(0xf017, fontFamily: _font);
-const _snow = IconData(0xf01b, fontFamily: _font);
-const _storm = IconData(0xf01e, fontFamily: _font);

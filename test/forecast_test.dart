@@ -6,7 +6,7 @@ import 'package:flutter_weather/models/forecast.dart';
 import 'support.dart';
 
 void main() {
-  test('reads a real reply', () {
+  test('reads native forecast columns', () {
     final f = parisForecast();
     expect(f.utcOffset, const Duration(hours: 1));
     expect(f.days.length, 11);
@@ -79,7 +79,7 @@ void main() {
     );
   });
 
-  test('rain belongs to the time before its stamp', () {
+  test('hourly rain starts at its stamp and quarters end at theirs', () {
     final json = jsonDecode(parisJson()) as Map<String, dynamic>;
     final hourly = json['hourly'] as Map<String, dynamic>;
     for (final key in ['precipitation', 'precipitation_probability']) {
@@ -100,9 +100,9 @@ void main() {
 
     final f = Forecast.fromJson(json, fetchedAt: parisNow());
     final end = DateTime.fromMillisecondsSinceEpoch(stamp * 1000, isUtc: true);
-    final during = f.at(end.subtract(const Duration(minutes: 5)));
+    final during = f.at(end.add(const Duration(minutes: 5)));
     expect((during.precip, during.precipChance, during.code), (2.0, 90, 63));
-    final after = f.at(end.add(const Duration(minutes: 5)));
+    final after = f.at(end.subtract(const Duration(minutes: 5)));
     expect((after.precip, after.precipChance, after.code), (0, 0, 3));
     expect(f.quarters.single.time, end.subtract(const Duration(minutes: 15)));
   });
